@@ -1,0 +1,17 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty with context %}
+{% block title %}{{ t('nav_classes') }}{% endblock %}
+{% block crumbs %}{{ t('nav_classes') }}{% endblock %}
+{% block content %}
+{% call page_head(t('all_classes'), t('admin_classes_sub'), 'class') %}{% endcall %}
+<section class="card">
+  {% if classes %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>{{ t('class') }}</th><th>{{ t('teacher') }}</th><th>{{ t('students') }}</th><th>{{ t('nav_assignments') }}</th><th>{{ t('join_code') }}</th><th></th></tr></thead>
+    <tbody>{% for c in classes %}<tr><td><b>{{ c.name }}</b><br><small class="muted">{{ c.subject or '' }}</small></td>
+      <td>{{ c.teacher }}</td><td>{{ c.n }}</td><td>{{ c.n_assign }}</td><td><code>{{ c.join_code }}</code></td>
+      <td><a class="btn btn-ghost btn-sm" href="{{ url_for('classes.detail', cid=c.id) }}">{{ t('open') }}</a></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}{% call empty(t('no_classes'), '', 'class') %}{% endcall %}{% endif %}
+</section>
+{% endblock %}

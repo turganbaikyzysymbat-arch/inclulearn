@@ -1,0 +1,28 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head with context %}
+{% block title %}{{ t('compare_versions') }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('materials.index') }}">{{ t('nav_materials') }}</a> / <a href="{{ url_for('materials.detail', mid=m.id) }}">{{ m.title }}</a> / {{ t('compare_versions') }}{% endblock %}
+{% block content %}
+{% call page_head(t('compare_versions'), m.title, 'compare') %}{% endcall %}
+<form class="card toolbar-form" method="get">
+  <label class="field"><span>{{ t('left') }}</span><select name="a">
+    <option value="original" {{ 'selected' if left[0] == 'original' }}>{{ t('original_material') }}</option>
+    {% for v in versions %}<option value="{{ v.id }}" {{ 'selected' if left[0] == v.id|string }}>{{ t('version') }} #{{ v.id }} · {{ v.created_at[:16] }}</option>{% endfor %}
+  </select></label>
+  <span class="vs">VS</span>
+  <label class="field"><span>{{ t('right') }}</span><select name="b">
+    <option value="original" {{ 'selected' if right[0] == 'original' }}>{{ t('original_material') }}</option>
+    <option value="current" {{ 'selected' if right[0] == 'current' }}>{{ t('current_version') }}</option>
+    {% for v in versions %}<option value="{{ v.id }}" {{ 'selected' if right[0] == v.id|string }}>{{ t('version') }} #{{ v.id }} · {{ v.created_at[:16] }}</option>{% endfor %}
+  </select></label>
+  <button class="btn btn-primary" type="submit">{{ icon('compare', size=18) }} {{ t('compare') }}</button>
+</form>
+<div class="compare-grid">
+  <section class="cmp-col"><h2 class="cmp-title orig">{{ left[1] }}</h2><div class="cmp-body reading pre-wrap">{{ left[2] }}</div></section>
+  <section class="cmp-col"><h2 class="cmp-title adapt">{{ right[1] }}</h2><div class="cmp-body reading pre-wrap">{{ right[2] }}</div></section>
+</div>
+<section class="card">
+  <div class="card-head"><h2>{{ icon('edit') }} {{ t('word_diff') }}</h2><span class="legend"><del>{{ t('removed') }}</del> <ins>{{ t('added') }}</ins></span></div>
+  <div class="diff reading">{{ diff }}</div>
+</section>
+{% endblock %}

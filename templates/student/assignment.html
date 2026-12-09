@@ -1,0 +1,69 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import kind_pill, status_pill with context %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('assignments.index') }}">{{ t('nav_my_tasks') }}</a> / {{ a.title }}{% endblock %}
+{% block content %}
+<section class="task-head card">
+  <span class="tc-ic big k-{{ a.kind }}">{{ icon({'material':'book','quiz':'quiz','homework':'edit'}.get(a.kind,'clipboard'), size=28) }}</span>
+  <div>
+    <h1>{{ a.title }}</h1>
+    <p class="muted">{{ a.class_title }}{% if a.due_date %} · {{ t('due') }} {{ a.due_date }}{% if a.due_date < today and not sub %} <span class="pill pill-danger">{{ t('overdue') }}</span>{% endif %}{% endif %}</p>
+    <div class="chips">{{ kind_pill(a.kind) }}{% if sub %}{{ status_pill(sub.status) }}{% else %}{{ status_pill('none') }}{% endif %}</div>
+  </div>
+</section>
+
+{% if a.instructions %}
+<section class="card instructions">
+  <div class="card-head"><h2>{{ icon('info') }} {{ t('instructions') }}</h2>
+    <button type="button" class="btn btn-ghost btn-sm" data-tts-target="instr">{{ icon('volume', size=16) }} {{ t('listen') }}</button></div>
+  <p class="pre-wrap reading" id="instr">{{ a.instructions }}</p>
+  {% if a.criteria %}<p class="criteria">{{ icon('target', size=16) }} <b>{{ t('criteria') }}:</b> {{ a.criteria }}</p>{% endif %}
+</section>
+{% endif %}
+
+{% if material %}
+<article class="card reader">
+  <div class="card-head"><h2>{{ icon('book') }} {{ material.title }}</h2>
+    <div class="btn-row">
+      <button class="btn btn-soft btn-sm" type="button" data-tts-target="mat-body">{{ icon('volume', size=16) }} {{ t('listen') }}</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-tts-stop>{{ icon('stop', size=16) }}<span class="sr-only">{{ t('stop') }}</span></button>
+      <button class="btn btn-ghost btn-sm" type="button" data-focus-mode="mat-body">{{ icon('target', size=16) }} {{ t('focus_mode') }}</button>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('materials.download_pdf', mid=material.id) }}">{{ icon('download', size=16) }} PDF</a>
+    </div></div>
+  <div class="reading pre-wrap" id="mat-body">{{ material.adapted or material.original }}</div>
+</article>
+{% endif %}
+
+{% if quiz %}
+<section class="card quiz-cta">
+  <div><h2>{{ icon('quiz') }} {{ quiz.title }}</h2>
+    {% if attempt %}<p>{{ t('last_attempt') }}: <b>{{ attempt.score }} / {{ attempt.total }} ({{ attempt.percent|round|int }}%)</b></p>{% else %}<p class="muted">{{ t('quiz_not_started') }}</p>{% endif %}</div>
+  <div class="btn-row">
+    {% if attempt %}<a class="btn btn-ghost" href="{{ url_for('assignments.quiz_result', aid=a.id, att=attempt.id) }}">{{ icon('eye', size=18) }} {{ t('see_answers') }}</a>{% endif %}
+    <a class="btn btn-hero" href="{{ url_for('assignments.take_quiz', aid=a.id) }}">{{ icon('play', size=18) }} {{ t('try_again') if attempt else t('start_quiz') }}</a>
+  </div>
+</section>
+{% else %}
+<section class="card">
+  <h2>{{ icon('edit') }} {{ t('your_answer') }}</h2>
+  {% if sub and sub.status == 'reviewed' %}
+    <div class="sub-answer pre-wrap">{{ sub.answer }}</div>
+  {% else %}
+    <form method="post" action="{{ url_for('assignments.submit', aid=a.id) }}" class="form">
+      {{ csrf_field() }}
+      <label class="field"><span class="sr-only">{{ t('your_answer') }}</span><textarea name="answer" rows="7" required maxlength="10000" placeholder="{{ t('answer_ph_student') }}">{{ sub.answer if sub else '' }}</textarea></label>
+      <div class="form-foot"><span class="hint">{% if sub %}{{ t('can_update') }}{% else %}{{ t('submit_hint') }}{% endif %}</span>
+        <button class="btn btn-primary" type="submit">{{ icon('send', size=18) }} {{ t('update_answer') if sub else t('submit') }}</button></div>
+    </form>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if sub and (sub.teacher_score is not none or sub.teacher_feedback) %}
+<section class="card feedback-card">
+  <h2>{{ icon('message') }} {{ t('teacher_feedback') }}</h2>
+  {% if sub.teacher_score is not none %}<div class="grade-big">{{ sub.teacher_score|round(1) }} <small>/ {{ a.max_score or 100 }}</small></div>{% endif %}
+  {% if sub.teacher_feedback %}<p class="pre-wrap">{{ sub.teacher_feedback }}</p>{% elif sub.status == 'auto' %}<p class="muted">{{ t('auto_graded_note') }}</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

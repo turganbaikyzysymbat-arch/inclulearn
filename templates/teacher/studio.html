@@ -1,0 +1,248 @@
+{% extends "layout_app.html" %}
+{% block title %}{{ t('nav_studio') }}{% endblock %}
+{% block crumbs %}{{ t('nav_studio') }}{% endblock %}
+{% block content %}
+<section class="studio-hero">
+  <div class="sh-text">
+    <span class="eyebrow light">{{ icon('sparkles', size=16) }} AI ADAPTATION STUDIO</span>
+    <h1>{{ t('studio_title') }}</h1>
+    <p>{{ t('studio_sub') }}</p>
+  </div>
+  <div class="sh-mode">
+    {% if ai.is_demo %}
+      <p class="sh-quote">{{ t('studio_hero_quote') }}</p>
+    {% else %}
+      <span class="mode-badge live on-dark"><span class="dot"></span>LIVE AI · {{ ai.model }}</span>
+      <p>{{ t('studio_live_note') }}</p>
+    {% endif %}
+  </div>
+  <ol class="sh-steps" aria-label="{{ t('steps') }}">
+    <li><b>1</b>{{ t('studio_step1') }}</li><li><b>2</b>{{ t('studio_step2') }}</li><li><b>3</b>{{ t('studio_step3') }}</li><li><b>4</b>{{ t('studio_step4') }}</li>
+  </ol>
+</section>
+
+<div class="studio-grid">
+  {# ================= STEP 1: SOURCE ================= #}
+  <section class="card studio-card" aria-labelledby="s1">
+    <div class="step-head"><span class="step-n">1</span><div><h2 id="s1">{{ t('studio_step1') }}</h2><p>{{ t('studio_step1_d') }}</p></div></div>
+
+    <div class="src-tabs" role="tablist" aria-label="{{ t('studio_step1') }}">
+      <button role="tab" type="button" class="src-tab on" aria-selected="true" aria-controls="tab-text" id="t-text" data-src-tab="text">{{ icon('edit', size=18) }} {{ t('src_text') }}</button>
+      <button role="tab" type="button" class="src-tab" aria-selected="false" aria-controls="tab-upload" id="t-upload" data-src-tab="upload">{{ icon('upload', size=18) }} {{ t('src_upload') }}</button>
+      <button role="tab" type="button" class="src-tab" aria-selected="false" aria-controls="tab-gallery" id="t-gallery" data-src-tab="gallery">{{ icon('sparkles', size=18) }} {{ t('src_gallery') }} <span class="count-badge soft">{{ examples|length }}</span></button>
+      <button role="tab" type="button" class="src-tab" aria-selected="false" aria-controls="tab-mine" id="t-mine" data-src-tab="mine">{{ icon('folder', size=18) }} {{ t('src_mine') }}</button>
+    </div>
+
+    <div class="src-panel" id="tab-upload" role="tabpanel" aria-labelledby="t-upload" hidden>
+      <label class="dropzone" data-dropzone id="studio-drop">
+        <input type="file" id="studio-file" accept=".pdf,.docx,.txt,.pptx">
+        <span class="dz-ic">{{ icon('upload', size=30) }}</span>
+        <b data-file-name>{{ t('drop_file') }}</b>
+        <small>PDF · DOCX · TXT · PPTX — {{ t('max_size', n=12) }}</small>
+      </label>
+      <label class="check-line"><input type="checkbox" id="keep-upload" checked> {{ t('keep_upload') }}</label>
+      <p class="hint">{{ icon('shield', size=16) }} {{ t('extract_local_note') }}</p>
+      <div class="extract-status" id="extract-status" role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="src-panel" id="tab-gallery" role="tabpanel" aria-labelledby="t-gallery" hidden>
+      <p class="hint">{{ icon('info', size=16) }} {{ t('gallery_note') if ai.is_demo else t('gallery_note_live') }}</p>
+      <div class="gallery" id="gallery">
+        {% for e in examples %}
+          <button type="button" class="ex-card" data-example="{{ e.id }}">
+            <span class="ex-ic s-{{ e.subject_key }}">{{ icon(e.icon, size=22) }}</span>
+            <span class="ex-txt"><small>{{ e.subject }} · {{ e.grade }} {{ t('grade_short') }} · <span class="lang-tag">{{ e.lang|upper }}</span></small><b>{{ e.topic }}</b></span>
+            <span class="ex-check">{{ icon('check', size=16) }}</span>
+          </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="src-panel" id="tab-mine" role="tabpanel" aria-labelledby="t-mine" hidden>
+      {% for u in uploads %}
+        <button type="button" class="row-item as-btn" data-load-material="{{ u.id }}">
+          <span class="mat-type t-{{ u.file_type }}">{{ (u.file_type or 'txt')|upper }}</span>
+          <span class="ri-main"><b>{{ u.title }}</b><small>{{ u.subject or '—' }}{% if u.grade %} · {{ u.grade }} {{ t('grade_short') }}{% endif %} · {{ u.n }} {{ t('chars') }}</small></span>
+          {{ icon('arrow-right', size=16) }}
+        </button>
+      {% else %}
+        <div class="empty sm"><p>{{ t('no_uploads_yet') }}</p><a class="btn btn-soft btn-sm" href="{{ url_for('materials.upload') }}">{{ t('upload_material') }}</a></div>
+      {% endfor %}
+    </div>
+
+    <div class="src-panel" id="tab-text" role="tabpanel" aria-labelledby="t-text">
+      <div class="source-banner" id="source-banner" hidden></div>
+      <label class="field">
+        <span>{{ t('material_text') }} *</span>
+        <textarea id="src-text" rows="11" maxlength="20000" placeholder="{{ t('paste_here') }}" aria-describedby="src-count"></textarea>
+      </label>
+      <div class="text-meta"><span id="src-count">0 {{ t('words') }}</span><button type="button" class="link-btn" id="clear-text">{{ icon('x', size=14) }} {{ t('clear') }}</button></div>
+    </div>
+  </section>
+
+  {# ================= STEP 2: DETAILS ================= #}
+  <section class="card studio-card" aria-labelledby="s2">
+    <div class="step-head"><span class="step-n">2</span><div><h2 id="s2">{{ t('studio_step2') }}</h2><p>{{ t('studio_step2_d') }}</p></div></div>
+    <div class="form">
+      <label class="field"><span>{{ t('title') }}</span><input id="m-title" maxlength="120" placeholder="{{ t('title_ph') }}"></label>
+      <div class="row2">
+        <label class="field"><span>{{ t('subject') }}</span>
+          <input id="m-subject" list="subject-list" maxlength="60">
+          <datalist id="subject-list">{% for s in subjects %}<option value="{{ t('subj_' ~ s) }}">{% endfor %}</datalist></label>
+        <label class="field"><span>{{ t('grade') }}</span><select id="m-grade"><option value="">—</option>{% for g in range(1,12) %}<option value="{{ g }}">{{ g }}</option>{% endfor %}</select></label>
+      </div>
+      <label class="field"><span>{{ t('topic') }}</span><input id="m-topic" maxlength="120"></label>
+      <label class="field"><span>{{ t('objective') }}</span><textarea id="m-objective" rows="3" maxlength="300" placeholder="{{ t('objective_ph') }}"></textarea></label>
+    </div>
+  </section>
+</div>
+
+{# ================= STEP 3: SUPPORT ================= #}
+<section class="card studio-card" aria-labelledby="s3">
+  <div class="step-head">
+    <span class="step-n">3</span>
+    <div><h2 id="s3">{{ t('studio_step3') }}</h2><p>{{ t('studio_step3_d') }}</p></div>
+    <div class="step-tools">
+      <span class="sel-counter" id="sel-count" aria-live="polite">0 {{ t('selected') }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" id="use-recommended" hidden>{{ icon('star', size=16) }} {{ t('use_recommended') }}</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="clear-supports">{{ t('clear') }}</button>
+    </div>
+  </div>
+  <div class="support-grid" role="group" aria-label="{{ t('studio_step3') }}">
+    {% for key, ic in options %}
+      <label class="support-card" data-opt="{{ key }}">
+        <input type="checkbox" value="{{ key }}" name="support">
+        <span class="sc-ic">{{ icon(ic, size=24) }}</span>
+        <span class="sc-txt"><b>{{ t('opt_' ~ key) }}</b><small>{{ t('opt_' ~ key ~ '_d') }}</small></span>
+        <span class="sc-check" aria-hidden="true">{{ icon('check', size=16) }}</span>
+        <span class="sc-rec" hidden>{{ t('recommended_short') }}</span>
+      </label>
+    {% endfor %}
+  </div>
+  <div class="adapt-bar">
+    <div class="ab-text"><b>{{ t('ready_q') }}</b><small id="ab-hint">{{ t('ready_hint') }}</small></div>
+    <button type="button" class="btn btn-hero" id="adapt-btn">
+      {{ icon('wand', size=20) }} <span>{{ t('adapt_btn') if ai.is_demo else t('adapt_with_ai') }}</span>
+    </button>
+  </div>
+</section>
+
+{# ================= LOADING ================= #}
+<section class="card studio-loading" id="studio-loading" hidden aria-live="polite">
+  <div class="loader-orb"><span></span><span></span><span></span></div>
+  <div><b id="loading-title">{{ t('adapting') }}</b>
+    <ul class="loading-steps"><li>{{ t('load_1') }}</li><li>{{ t('load_2') }}</li><li>{{ t('load_3') }}</li></ul></div>
+</section>
+<div class="banner banner-error" id="studio-error" hidden role="alert"></div>
+
+{# ================= RESULT ================= #}
+<section id="result" class="result" hidden aria-labelledby="result-title" tabindex="-1">
+  <div class="result-head">
+    <div>
+      <span class="eyebrow">{{ icon('check-circle', size=16) }} {{ t('result') }}</span>
+      <h2 id="result-title">{{ t('adapted_material') }}</h2>
+      <p class="method-line" id="method-line"></p>
+    </div>
+    <div class="result-tools" role="toolbar" aria-label="{{ t('actions') }}">
+      <button type="button" class="btn btn-ghost btn-sm" data-act="preview">{{ icon('eye', size=16) }} {{ t('preview') }}</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-act="edit" aria-pressed="false">{{ icon('edit', size=16) }} {{ t('edit') }}</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-act="copy">{{ icon('copy', size=16) }} {{ t('copy') }}</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-act="txt">{{ icon('download', size=16) }} TXT</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-act="pdf">{{ icon('download', size=16) }} PDF</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-act="compare" aria-pressed="false">{{ icon('compare', size=16) }} {{ t('compare_versions') }}</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-act="listen">{{ icon('volume', size=16) }} {{ t('listen') }}</button>
+      <button type="button" class="btn btn-primary btn-sm" data-act="save">{{ icon('save', size=16) }} {{ t('save_material') }}</button>
+      <button type="button" class="btn btn-cyan btn-sm" data-act="assign-student">{{ icon('user', size=16) }} {{ t('assign_student') }}</button>
+      <button type="button" class="btn btn-cyan btn-sm" data-act="assign-class">{{ icon('users', size=16) }} {{ t('assign_class') }}</button>
+    </div>
+  </div>
+
+  <div class="stat-strip" id="stat-strip"></div>
+
+  <div class="compare-grid" id="cmp-view">
+    <section class="cmp-col">
+      <h3 class="cmp-title orig">{{ t('original_material') }}</h3>
+      <div class="cmp-body reading" id="orig-view"></div>
+    </section>
+    <section class="cmp-col">
+      <h3 class="cmp-title adapt">{{ t('adapted_material') }} <span class="saved-chip" id="saved-chip" hidden>{{ icon('check', size=14) }} {{ t('saved') }}</span></h3>
+      <div class="cmp-body reading" id="adapt-view"></div>
+      <div id="edit-wrap" hidden>
+        <label class="sr-only" for="adapt-edit">{{ t('edit') }}</label>
+        <textarea id="adapt-edit" class="edit-area" rows="22"></textarea>
+        <div class="edit-foot"><span class="hint">{{ t('edit_hint') }}</span><button type="button" class="btn btn-primary btn-sm" data-act="edit-done">{{ icon('check', size=16) }} {{ t('done') }}</button></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card diff-card" id="diff-view" hidden>
+    <div class="card-head"><h3>{{ icon('compare') }} {{ t('compare_versions') }}</h3>
+      <div class="seg-tabs"><button type="button" class="on" data-diff="orig">{{ t('diff_orig_vs_adapted') }}</button><button type="button" data-diff="edit">{{ t('diff_generated_vs_edited') }}</button></div>
+      <span class="legend"><del>{{ t('removed') }}</del> <ins>{{ t('added') }}</ins></span></div>
+    <div class="diff reading" id="diff-body"></div>
+  </section>
+
+  <div class="explain-grid">
+    <section class="card explain"><h3>{{ icon('edit') }} {{ t('what_changed') }}</h3><ul id="ex-changed"></ul></section>
+    <section class="card explain"><h3>{{ icon('lightbulb') }} {{ t('why_changed') }}</h3><p id="ex-explanation" class="ex-lead"></p><ul id="ex-why"></ul></section>
+    <section class="card explain"><h3>{{ icon('check-circle') }} {{ t('which_applied') }}</h3><div id="ex-applied" class="chip-list"></div><div id="ex-notes"></div></section>
+  </div>
+</section>
+
+{# ================= MODALS ================= #}
+<dialog class="modal wide" id="preview-modal" aria-labelledby="pv-title">
+  <div class="modal-head"><h2 id="pv-title">{{ t('preview') }}</h2>
+    <div class="btn-row"><button type="button" class="btn btn-soft btn-sm" data-tts-target="pv-body">{{ icon('volume', size=16) }} {{ t('listen') }}</button>
+    <button class="icon-btn" type="button" data-close-modal aria-label="{{ t('close') }}">{{ icon('x') }}</button></div></div>
+  <div class="reader-preview reading" id="pv-body"></div>
+</dialog>
+
+<dialog class="modal" id="assign-modal" aria-labelledby="as-title">
+  <form class="form" id="assign-form">
+    <div class="modal-head"><h2 id="as-title">{{ t('assign_class') }}</h2><button class="icon-btn" type="button" data-close-modal aria-label="{{ t('close') }}">{{ icon('x') }}</button></div>
+    {% if classes %}
+      <label class="field"><span>{{ t('class') }} *</span><select id="as-class" required>{% for c in classes %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
+      <label class="field" id="as-student-wrap" hidden><span>{{ t('student') }} *</span><select id="as-student"></select></label>
+      <label class="field"><span>{{ t('assignment_title') }}</span><input id="as-title-in" maxlength="120"></label>
+      <div class="row2">
+        <label class="field"><span>{{ t('due_date') }}</span><input id="as-due" type="date"></label>
+        <span></span>
+      </div>
+      <label class="field"><span>{{ t('instructions') }}</span><textarea id="as-instr" rows="3" maxlength="1000" placeholder="{{ t('instructions_ph') }}"></textarea></label>
+      <p class="hint">{{ icon('info', size=16) }} {{ t('assign_saves_first') }}</p>
+      <div class="modal-foot"><button class="btn btn-ghost" type="button" data-close-modal>{{ t('cancel') }}</button><button class="btn btn-primary" type="submit">{{ icon('send', size=16) }} {{ t('assign') }}</button></div>
+    {% else %}
+      <div class="empty sm"><p>{{ t('no_classes_assign') }}</p><a class="btn btn-primary btn-sm" href="{{ url_for('classes.index') }}">{{ t('create_class') }}</a></div>
+    {% endif %}
+  </form>
+</dialog>
+
+<form id="pdf-form" method="post" action="{{ url_for('studio.export_text_pdf') }}" hidden>
+  {{ csrf_field() }}<input name="title"><textarea name="text"></textarea><input name="subtitle">
+</form>
+
+<script type="application/json" id="studio-data">{{ {
+  'examples': examples, 'members': members, 'preload': preload, 'preloadExample': preload_example, 'isDemo': ai.is_demo
+}|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script>
+window.STUDIO_OPT = { {% for key, ic in options %}"{{ key }}": {{ t('opt_' ~ key)|tojson }}{{ ',' if not loop.last }}{% endfor %} };
+window.STUDIO_T = {{ {
+  'words': t('words'), 'chars': t('chars'), 'selected': t('selected'), 'extracting': t('extracting'),
+  'extracted': t('extracted_ok'), 'review': t('extracted_review'), 'example_loaded': t('example_loaded'),
+  'material_loaded': t('material_loaded'), 'need_text': t('err_adapt_text'), 'need_support': t('err_adapt_support'),
+  'adapted_ok': t('adapted_ok'), 'method_predefined': t('method_predefined_long'), 'method_rule_based': t('method_rule_based_long'),
+  'method_live_ai': t('method_live_ai_long'), 'before': t('before'), 'after': t('after'), 'words_lbl': t('words'),
+  'avg_sentence': t('avg_sentence'), 'reading_time': t('reading_time'), 'min': t('min'), 'part': t('part'),
+  'pause_check': t('pause_check'), 'term': t('term'), 'definition': t('definition'), 'listen': t('listen'),
+  'saved_ok': t('ok_material_saved'), 'open': t('open'), 'assign_student': t('assign_student'), 'assign_class': t('assign_class'),
+  'choose_student': t('choose_student'), 'no_students_in_class': t('no_students_in_class'), 'assigned_ok': t('ok_assigned'),
+  'no_edit_yet': t('no_edit_yet'), 'applied_none': t('applied_none'), 'sample_note': t('studio_sample_label'), 'example_live_note': t('example_live_note'),
+  'example_selected': t('example_selected'), 'from_upload': t('from_upload'), 'adapting': t('adapting'),
+  'try_demo': t('try_demo_adapt'), 'kk_summary': t('kk_summary'), 'ru_summary': t('ru_summary'), 'edited_note': t('edited_note'),
+  'replace_text_q': t('replace_text_q')
+}|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/studio.js') }}?v={{ version }}"></script>
+{% endblock %}

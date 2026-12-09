@@ -1,0 +1,97 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty, confirm_button with context %}
+{% block title %}{{ q.title }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('quizzes.index') }}">{{ t('my_quizzes') }}</a> / {{ q.title }}{% endblock %}
+{% block content %}
+{% call page_head(q.title, (t('subj_' ~ q.subject) if q.subject else '') ~ ((' · ' ~ q.grade ~ ' ' ~ t('grade_short')) if q.grade else '') ~ ' · ' ~ t(q.difficulty or 'medium'), 'quiz') %}
+  <a class="btn btn-ghost" href="{{ url_for('quizzes.results', qid=q.id) }}">{{ icon('chart', size=18) }} {{ t('view_results') }}</a>
+  <button class="btn btn-primary" type="button" data-open-modal="assign-quiz">{{ icon('send', size=18) }} {{ t('assign') }}</button>
+{% endcall %}
+
+
+<div class="grid-3-1">
+  <section>
+    {% for item in questions %}
+      {% set opts = options_of(item) %}
+      <details class="card q-card" id="q{{ item.id }}">
+        <summary>
+          <span class="q-num">{{ loop.index }}</span>
+          <span class="q-text"><b>{{ item.question }}</b>
+            <small><span class="pill pill-muted">{{ t('qt_' ~ item.qtype) }}</span> {{ t('answer') }}: <b>{{ t(item.answer) if item.qtype == 'tf' else item.answer }}</b></small></span>
+          <span class="q-edit">{{ icon('edit', size=16) }}</span>
+        </summary>
+        <form method="post" action="{{ url_for('quizzes.edit_question', qid=q.id, qq=item.id) }}" class="form">
+          {{ csrf_field() }}
+          <label class="field"><span>{{ t('question') }}</span><textarea name="question" rows="2" required>{{ item.question }}</textarea></label>
+          {% if item.qtype == 'mc' %}
+            <fieldset class="opts-edit"><legend>{{ t('options') }}</legend>
+              {% for o in opts %}<input name="options" value="{{ o }}" aria-label="{{ t('option') }} {{ loop.index }}">{% endfor %}
+              <input name="options" value="" placeholder="+ {{ t('option') }}" aria-label="{{ t('option') }}">
+            </fieldset>
+            <label class="field"><span>{{ t('correct_answer') }}</span><input name="answer" required value="{{ item.answer }}"><small class="hint">{{ t('answer_must_match') }}</small></label>
+          {% elif item.qtype == 'tf' %}
+            <label class="field"><span>{{ t('correct_answer') }}</span><select name="answer"><option value="true" {{ 'selected' if item.answer == 'true' }}>{{ t('true') }}</option><option value="false" {{ 'selected' if item.answer == 'false' }}>{{ t('false') }}</option></select></label>
+          {% else %}
+            <label class="field"><span>{{ t('correct_answer') }}</span><input name="answer" required value="{{ item.answer }}"><small class="hint">{{ t('accepted_hint') }}</small></label>
+          {% endif %}
+          <label class="field"><span>{{ t('explanation') }}</span><textarea name="explanation" rows="2">{{ item.explanation }}</textarea></label>
+          <div class="form-foot">
+            <button class="btn btn-primary btn-sm" type="submit">{{ icon('save', size=16) }} {{ t('save') }}</button>
+          </div>
+        </form>
+        <div class="q-del">{{ confirm_button(url_for('quizzes.delete_question', qid=q.id, qq=item.id), t('delete'), t('confirm_delete_question'), 'btn btn-ghost btn-sm') }}</div>
+      </details>
+    {% else %}
+      {% call empty(t('no_questions'), '', 'quiz') %}{% endcall %}
+    {% endfor %}
+
+    <details class="card add-q">
+      <summary>{{ icon('plus') }} {{ t('add_question') }}</summary>
+      <form method="post" action="{{ url_for('quizzes.add_question', qid=q.id) }}" class="form">
+        {{ csrf_field() }}
+        <label class="field"><span>{{ t('question_type') }}</span><select name="qtype"><option value="mc">{{ t('qt_mc') }}</option><option value="tf">{{ t('qt_tf') }}</option><option value="short">{{ t('qt_short') }}</option></select></label>
+        <label class="field"><span>{{ t('question') }}</span><textarea name="question" rows="2" required></textarea></label>
+        <label class="field"><span>{{ t('options') }}</span><textarea name="options" rows="3" placeholder="{{ t('options_hint') }}"></textarea></label>
+        <label class="field"><span>{{ t('correct_answer') }}</span><input name="answer" required placeholder="{{ t('answer_ph') }}"></label>
+        <label class="field"><span>{{ t('explanation') }}</span><textarea name="explanation" rows="2"></textarea></label>
+        <button class="btn btn-primary btn-sm" type="submit">{{ icon('plus', size=16) }} {{ t('add_question') }}</button>
+      </form>
+    </details>
+  </section>
+
+  <aside class="stack">
+    <section class="card">
+      <h2>{{ icon('edit') }} {{ t('quiz_info') }}</h2>
+      <form method="post" action="{{ url_for('quizzes.edit', qid=q.id) }}" class="form">
+        {{ csrf_field() }}
+        <label class="field"><span>{{ t('title') }}</span><input name="title" value="{{ q.title }}" maxlength="120" required></label>
+        <label class="field"><span>{{ t('topic') }}</span><input name="topic" value="{{ q.topic or '' }}" maxlength="120"></label>
+        <button class="btn btn-soft btn-sm" type="submit">{{ t('save') }}</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>{{ icon('clipboard') }} {{ t('assigned_to') }}</h2>
+      {% for a in assigned %}
+        <a class="row-item" href="{{ url_for('assignments.detail', aid=a.id) }}"><span class="ri-main"><b>{{ a.class_title }}</b><small>{{ a.due_date or '—' }}</small></span>{{ icon('arrow-right', size=16) }}</a>
+      {% else %}<p class="muted">{{ t('not_assigned') }}</p>{% endfor %}
+    </section>
+    <div class="danger-zone">{{ confirm_button(url_for('quizzes.delete', qid=q.id), t('delete_quiz'), t('confirm_delete_quiz')) }}</div>
+  </aside>
+</div>
+
+<dialog class="modal" id="assign-quiz" aria-labelledby="aq-title">
+  <form method="post" action="{{ url_for('quizzes.assign', qid=q.id) }}" class="form">
+    {{ csrf_field() }}
+    <div class="modal-head"><h2 id="aq-title">{{ t('assign_quiz') }}</h2><button class="icon-btn" type="button" data-close-modal aria-label="{{ t('close') }}">{{ icon('x') }}</button></div>
+    {% if classes %}
+      <label class="field"><span>{{ t('class') }}</span><select name="class_id" required>{% for c in classes %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>{{ t('assignment_title') }}</span><input name="title" value="{{ q.title }}" maxlength="120"></label>
+      <label class="field"><span>{{ t('due_date') }}</span><input name="due_date" type="date"></label>
+      <label class="field"><span>{{ t('instructions') }}</span><textarea name="instructions" rows="2"></textarea></label>
+      <div class="modal-foot"><button class="btn btn-ghost" type="button" data-close-modal>{{ t('cancel') }}</button><button class="btn btn-primary" type="submit">{{ t('assign') }}</button></div>
+    {% else %}
+      <div class="empty sm"><p>{{ t('no_classes_assign') }}</p><a class="btn btn-primary btn-sm" href="{{ url_for('classes.index') }}">{{ t('create_class') }}</a></div>
+    {% endif %}
+  </form>
+</dialog>
+{% endblock %}

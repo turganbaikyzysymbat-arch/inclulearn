@@ -1,0 +1,71 @@
+{% extends "layout_app.html" %}
+{% block title %}Ayla AI{% endblock %}
+{% block crumbs %}Ayla AI{% endblock %}
+{% block content %}
+<div class="ayla">
+  <aside class="ayla-side" aria-label="{{ t('chat_history') }}">
+    <a class="btn btn-primary btn-block" href="{{ url_for('ayla.index') }}">{{ icon('plus', size=18) }} {{ t('new_chat') }}</a>
+    <h2>{{ t('chat_history') }}</h2>
+    <ul class="conv-list">
+      {% for c in convs %}
+        <li class="{{ 'on' if current and current.id == c.id }}"><a href="{{ url_for('ayla.index', cid=c.id) }}">{{ icon('chat', size=16) }}<span>{{ c.title }}</span></a>
+          <form method="post" action="{{ url_for('ayla.delete', cid=c.id) }}" data-confirm="{{ t('confirm_delete') }}">{{ csrf_field() }}<button class="icon-btn sm" type="submit" aria-label="{{ t('delete') }}">{{ icon('trash', size=14) }}</button></form></li>
+      {% else %}<li class="muted">{{ t('no_chats') }}</li>{% endfor %}
+    </ul>
+  </aside>
+
+  <section class="chat" aria-label="Ayla AI">
+    <header class="chat-head">
+      <img src="{{ url_for('static', filename='img/ayla.svg') }}" alt="" width="44" height="44">
+      <div><h1>Ayla AI</h1><small>{{ t('ayla_role') }}</small></div>
+      {% if not ai.is_demo %}<span class="mode-badge live"><span class="dot"></span>LIVE AI</span>{% endif %}
+    </header>
+
+    <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-relevant="additions">
+      {% if not messages %}
+        <div class="chat-welcome" id="chat-welcome">
+          <img src="{{ url_for('static', filename='img/ayla.svg') }}" alt="" width="72" height="72">
+          <h2>{{ t('ayla_hello', name=(session.name or '').split(' ')[0]) }}</h2>
+          <p>{{ t('ayla_intro') }}</p>
+          <div class="scenario-grid">
+            {% for s in scenarios %}
+              <button type="button" class="scenario" data-ask="{{ s.question }}"><span class="sc-ic">{{ icon(s.icon, size=20) }}</span><span><small>{{ s.category }}</small><b>{{ s.question }}</b></span></button>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+      {% for m in messages %}
+        {% set meta = (m.meta|fromjson) if m.meta else {} %}
+        <div class="msg {{ m.role }}">
+          {% if m.role == 'assistant' %}<img class="msg-av" src="{{ url_for('static', filename='img/ayla.svg') }}" alt="Ayla" width="34" height="34">{% endif %}
+          <div class="bubble">
+            {% if m.role == 'assistant' %}<div class="md" data-md>{{ m.content }}</div>
+              <div class="msg-foot">{% if m.mode != 'demo' %}<span class="tag-live">LIVE AI</span>{% else %}<span class="tag-space"></span>{% endif %}
+                <button type="button" class="icon-btn xs" data-tts-closest aria-label="{{ t('listen') }}">{{ icon('volume', size=14) }}</button>
+                <button type="button" class="icon-btn xs" data-copy-closest aria-label="{{ t('copy') }}">{{ icon('copy', size=14) }}</button></div>
+              {% if loop.last and meta.get('followups') %}<div class="followups">{% for f in meta.followups %}<button type="button" class="chip-btn" data-ask="{{ f.question }}">{{ f.question }}</button>{% endfor %}</div>{% endif %}
+            {% else %}{{ m.content }}{% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <form class="chat-input" id="chat-form">
+      <label class="sr-only" for="chat-text">{{ t('type_message') }}</label>
+      <textarea id="chat-text" rows="1" maxlength="2000" placeholder="{{ t('type_message') }}" required></textarea>
+      <button class="btn btn-primary send-btn" type="submit" aria-label="{{ t('send') }}">{{ icon('send', size=20) }}</button>
+    </form>
+    <details class="scenario-drawer">
+      <summary>{{ icon('lightbulb', size=16) }} {{ t('suggested_prompts') }}</summary>
+      <div class="chip-list">{% for s in scenarios %}<button type="button" class="chip-btn" data-ask="{{ s.question }}">{{ s.category }}</button>{% endfor %}</div>
+    </details>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+window.AYLA = {conversation: {{ current.id if current else 'null' }}, avatar: "{{ url_for('static', filename='img/ayla.svg') }}",
+  t: {{ {'demo_tag': t('demo_answer_tag'), 'info_tag': t('demo_info_tag'), 'listen': t('listen'), 'copy': t('copy'), 'typing': t('ayla_typing')}|tojson }} };
+</script>
+<script src="{{ url_for('static', filename='js/ayla.js') }}?v={{ version }}"></script>
+{% endblock %}

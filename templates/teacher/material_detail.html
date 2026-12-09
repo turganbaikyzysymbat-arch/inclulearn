@@ -1,0 +1,94 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, confirm_button with context %}
+{% block title %}{{ m.title }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('materials.index') }}">{{ t('nav_materials') }}</a> / {{ m.title }}{% endblock %}
+{% block content %}
+{% call page_head(m.title, (m.subject or '') ~ ((' · ' ~ m.grade ~ ' ' ~ t('grade_short')) if m.grade else '') ~ ((' · ' ~ m.topic) if m.topic else ''), 'wand' if m.kind == 'adapted' else 'file') %}
+  <a class="btn btn-primary" href="{{ url_for('studio.index', material=m.id) }}">{{ icon('wand', size=18) }} {{ t('adapt_in_studio') }}</a>
+  <a class="btn btn-ghost" href="{{ url_for('assignments.new', material=m.id) }}">{{ icon('send', size=18) }} {{ t('assign') }}</a>
+{% endcall %}
+
+<div class="action-bar">
+  <button class="btn btn-ghost btn-sm" type="button" data-open-modal="edit-material">{{ icon('edit', size=16) }} {{ t('edit') }}</button>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('materials.download_txt', mid=m.id) }}">{{ icon('download', size=16) }} TXT</a>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('materials.download_pdf', mid=m.id) }}">{{ icon('download', size=16) }} PDF</a>
+  {% if m.file_path %}<a class="btn btn-ghost btn-sm" href="{{ url_for('materials.file', mid=m.id) }}">{{ icon('file', size=16) }} {{ t('original_file') }} ({{ m.file_type|upper }})</a>{% endif %}
+  {% if m.kind == 'adapted' %}<a class="btn btn-ghost btn-sm" href="{{ url_for('materials.compare', mid=m.id) }}">{{ icon('compare', size=16) }} {{ t('compare_versions') }}</a>{% endif %}
+  <button class="btn btn-ghost btn-sm" type="button" data-tts-target="mat-content">{{ icon('volume', size=16) }} {{ t('listen') }}</button>
+  {{ confirm_button(url_for('materials.delete', mid=m.id), t('delete'), t('confirm_delete_material')) }}
+</div>
+
+{% if m.description %}<p class="lead-muted">{{ m.description }}</p>{% endif %}
+{% if m.kind == 'adapted' %}
+  <div class="meta-chips">
+    {% if m.mode == 'live' %}<span class="pill pill-live">LIVE AI</span>{% endif %}
+    {% for s in (m.support or '').split(',') if s %}<span class="pill pill-violet">{{ t('opt_' ~ s) }}</span>{% endfor %}
+  </div>
+{% endif %}
+
+<div class="compare-grid">
+  <section class="cmp-col">
+    <h2 class="cmp-title orig">{{ t('original_material') }}</h2>
+    <div class="cmp-body reading pre-wrap">{{ m.original or t('no_text_extracted') }}</div>
+  </section>
+  {% if m.kind == 'adapted' %}
+  <section class="cmp-col">
+    <h2 class="cmp-title adapt">{{ t('adapted_material') }}</h2>
+    <div class="cmp-body reading pre-wrap" id="mat-content">{{ m.adapted }}</div>
+  </section>
+  {% else %}
+  <section class="cmp-col info-col">
+    <h2 class="cmp-title">{{ t('file_info') }}</h2>
+    <ul class="kv">
+      <li><span>{{ t('file') }}</span><b>{{ m.file_name or '—' }}</b></li>
+      <li><span>{{ t('type') }}</span><b>{{ (m.file_type or '—')|upper }}</b></li>
+      <li><span>{{ t('words') }}</span><b>{{ (m.original or '').split()|length }}</b></li>
+      <li><span>{{ t('created') }}</span><b>{{ (m.created_at or '')[:16] }}</b></li>
+    </ul>
+    <div id="mat-content" class="sr-only">{{ m.original }}</div>
+    {% if m.original %}
+      <a class="btn btn-primary btn-block mt" href="{{ url_for('studio.index', material=m.id) }}">{{ icon('wand', size=18) }} {{ t('adapt_in_studio') }}</a>
+    {% else %}
+      <div class="banner banner-warn mt">{{ icon('alert') }}<span>{{ t('no_text_extracted_d') }}</span></div>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+
+{% if m.file_type == 'pdf' and m.file_path %}
+<section class="card">
+  <div class="card-head"><h2>{{ icon('eye') }} {{ t('file_preview') }}</h2></div>
+  <iframe class="pdf-frame" src="{{ url_for('materials.file', mid=m.id, inline=1) }}" title="{{ m.title }}"></iframe>
+</section>
+{% endif %}
+
+{% if versions %}
+<section class="card">
+  <div class="card-head"><h2>{{ icon('clock') }} {{ t('versions') }}</h2></div>
+  {% for v in versions %}
+    <div class="row-item"><span class="pill pill-muted">#{{ v.id }}</span><span class="ri-main"><b>{{ v.note or t('version') }}</b><small>{{ v.created_at[:16] }} · {{ v.content.split()|length }} {{ t('words') }}</small></span>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('materials.compare', mid=m.id, a='original', b=v.id) }}">{{ icon('compare', size=16) }} {{ t('compare') }}</a></div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<dialog class="modal wide" id="edit-material" aria-labelledby="em-title">
+  <form method="post" action="{{ url_for('materials.edit', mid=m.id) }}" class="form">
+    {{ csrf_field() }}
+    <div class="modal-head"><h2 id="em-title">{{ t('edit_material') }}</h2><button class="icon-btn" type="button" data-close-modal aria-label="{{ t('close') }}">{{ icon('x') }}</button></div>
+    <label class="field"><span>{{ t('title') }}</span><input name="title" required maxlength="120" value="{{ m.title }}"></label>
+    <div class="row3">
+      <label class="field"><span>{{ t('subject') }}</span><input name="subject" value="{{ m.subject or '' }}"></label>
+      <label class="field"><span>{{ t('grade') }}</span><select name="grade"><option value="">—</option>{% for g in range(1,12) %}<option {{ 'selected' if m.grade == g }}>{{ g }}</option>{% endfor %}</select></label>
+      <label class="field"><span>{{ t('topic') }}</span><input name="topic" value="{{ m.topic or '' }}"></label>
+    </div>
+    <label class="field"><span>{{ t('description') }}</span><textarea name="description" rows="2">{{ m.description or '' }}</textarea></label>
+    {% if m.kind == 'adapted' %}
+      <label class="field"><span>{{ t('adapted_material') }}</span><textarea name="adapted" rows="12" class="mono-soft">{{ m.adapted }}</textarea></label>
+    {% else %}
+      <label class="field"><span>{{ t('extracted_text') }}</span><textarea name="original" rows="10">{{ m.original or '' }}</textarea></label>
+    {% endif %}
+    <div class="modal-foot"><button class="btn btn-ghost" type="button" data-close-modal>{{ t('cancel') }}</button><button class="btn btn-primary" type="submit">{{ icon('save', size=18) }} {{ t('save') }}</button></div>
+  </form>
+</dialog>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import mode_badge, lang_switch with context %}
+{% block body_class %}public{% endblock %}
+{% block body %}
+<header class="pub-top">
+  <a class="brand" href="{{ url_for('main.home') }}">
+    <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="36" height="36">
+    <span><b>IncluLearn</b> <em>AI</em><small>{{ t('tagline') }}</small></span>
+  </a>
+  <nav class="pub-nav" aria-label="{{ t('nav_main') }}">
+    {{ mode_badge(ai) }}
+    {{ lang_switch(lang, LANGUAGES) }}
+    <button class="icon-btn" type="button" data-a11y-open aria-label="{{ t('a11y_title') }}">{{ icon('accessibility') }}</button>
+    {% if session.uid %}
+      <a class="btn btn-primary btn-sm" href="{{ url_for('main.dashboard') }}">{{ t('nav_dashboard') }}</a>
+    {% else %}
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.login') }}">{{ t('login') }}</a>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">{{ t('register') }}</a>
+    {% endif %}
+  </nav>
+</header>
+<main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
+<footer class="pub-foot">
+  <div class="pf-brand">
+    <a class="brand brand-light" href="{{ url_for('main.home') }}"><img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="32" height="32"><span><b>IncluLearn</b> <em>AI</em></span></a>
+    <p>{{ t('tagline') }}<br><span lang="kk">Әр оқушыға қолжетімді білім.</span></p>
+    <small>© 2026 IncluLearn AI · v{{ version }}</small>
+  </div>
+  <form action="{{ url_for('main.feedback') }}" method="post" class="pf-form">
+    {{ csrf_field() }}
+    <h2>{{ t('feedback_title') }}</h2>
+    <div class="row2">
+      <label><span class="sr-only">{{ t('name') }}</span><input name="name" placeholder="{{ t('name') }}" autocomplete="name"></label>
+      <label><span class="sr-only">Email</span><input name="email" type="email" placeholder="Email" autocomplete="email"></label>
+    </div>
+    <label><span class="sr-only">{{ t('category') }}</span>
+      <select name="category"><option value="idea">{{ t('fb_idea') }}</option><option value="bug">{{ t('fb_bug') }}</option><option value="question">{{ t('fb_question') }}</option></select></label>
+    <label><span class="sr-only">{{ t('message') }}</span><textarea name="message" required rows="3" placeholder="{{ t('message') }}"></textarea></label>
+    <button class="btn btn-cyan" type="submit">{{ icon('send', size=18) }} {{ t('send') }}</button>
+  </form>
+</footer>
+{% endblock %}

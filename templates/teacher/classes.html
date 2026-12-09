@@ -1,0 +1,41 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty with context %}
+{% block title %}{{ t('nav_classes') }}{% endblock %}
+{% block crumbs %}{{ t('nav_classes') }}{% endblock %}
+{% block content %}
+{% call page_head(t('nav_classes'), t('classes_sub'), 'class') %}
+  <button class="btn btn-primary" type="button" data-open-modal="new-class">{{ icon('plus', size=18) }} {{ t('create_class') }}</button>
+{% endcall %}
+
+<div class="class-grid big">
+  {% for c in classes %}
+    <a class="class-card" href="{{ url_for('classes.detail', cid=c.id) }}">
+      <span class="cc-band"></span>
+      <b>{{ c.name }}</b>
+      <small>{{ c.subject or '—' }}{% if c.grade %} · {{ c.grade }} {{ t('grade_short') }}{% endif %}</small>
+      {% if c.description %}<p>{{ c.description }}</p>{% endif %}
+      <span class="cc-meta">{{ icon('users', size=16) }} {{ c.n }} {{ t('students_lc') }} · {{ icon('clipboard', size=16) }} {{ c.n_assign }}</span>
+      <span class="cc-code">{{ t('join_code') }}: <code>{{ c.join_code }}</code></span>
+    </a>
+  {% else %}
+    {% call empty(t('no_classes'), t('no_classes_d'), 'class') %}
+      <button class="btn btn-primary" type="button" data-open-modal="new-class">{{ icon('plus', size=18) }} {{ t('create_class') }}</button>
+    {% endcall %}
+  {% endfor %}
+</div>
+
+<dialog class="modal" id="new-class" aria-labelledby="new-class-title">
+  <form method="post" action="{{ url_for('classes.create') }}" class="form">
+    {{ csrf_field() }}
+    <div class="modal-head"><h2 id="new-class-title">{{ t('create_class') }}</h2><button class="icon-btn" type="button" data-close-modal aria-label="{{ t('close') }}">{{ icon('x') }}</button></div>
+    <label class="field"><span>{{ t('class_name') }} *</span><input name="name" required maxlength="80" placeholder="7A"></label>
+    <div class="row2">
+      <label class="field"><span>{{ t('grade') }}</span><select name="grade"><option value="">—</option>{% for g in range(1,12) %}<option value="{{ g }}">{{ g }}</option>{% endfor %}</select></label>
+      <label class="field"><span>{{ t('subject') }}</span><input name="subject" maxlength="60" placeholder="{{ t('subj_informatics') }}"></label>
+    </div>
+    <label class="field"><span>{{ t('description') }}</span><textarea name="description" rows="2" maxlength="300"></textarea></label>
+    <p class="hint">{{ icon('key', size=16) }} {{ t('join_code_auto') }}</p>
+    <div class="modal-foot"><button class="btn btn-ghost" type="button" data-close-modal>{{ t('cancel') }}</button><button class="btn btn-primary" type="submit">{{ t('create') }}</button></div>
+  </form>
+</dialog>
+{% endblock %}

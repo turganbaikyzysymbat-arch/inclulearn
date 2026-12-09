@@ -1,0 +1,42 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty, subject_name with context %}
+{% block title %}{{ t('nav_materials') }}{% endblock %}
+{% block crumbs %}{{ t('nav_materials') }}{% endblock %}
+{% block content %}
+{% call page_head(t('nav_materials'), t('materials_sub'), 'folder') %}
+  <a class="btn btn-ghost" href="{{ url_for('studio.index') }}">{{ icon('wand', size=18) }} {{ t('open_studio') }}</a>
+  <a class="btn btn-primary" href="{{ url_for('materials.upload') }}">{{ icon('upload', size=18) }} {{ t('upload_material') }}</a>
+{% endcall %}
+
+<div class="toolbar">
+  <div class="tabs" role="tablist">
+    {% for k in ['all','upload','adapted'] %}
+      <a role="tab" aria-selected="{{ 'true' if kind == k else 'false' }}" class="tab {{ 'on' if kind == k }}" href="{{ url_for('materials.index', kind=k, q=q) }}">{{ t('mat_' ~ k) }}</a>
+    {% endfor %}
+  </div>
+  <form class="search" method="get">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    <label class="sr-only" for="mq">{{ t('search') }}</label>
+    {{ icon('search', size=18) }}<input id="mq" name="q" value="{{ q }}" placeholder="{{ t('search') }}…">
+  </form>
+</div>
+
+<div class="mat-grid">
+  {% for m in materials %}
+    <a class="mat-card" href="{{ url_for('materials.detail', mid=m.id) }}">
+      <span class="mat-type t-{{ m.file_type or m.kind }}">{{ (m.file_type or ('AI' if m.kind == 'adapted' else 'TXT'))|upper }}</span>
+      <b>{{ m.title }}</b>
+      <small>{{ m.subject or '—' }}{% if m.grade %} · {{ m.grade }} {{ t('grade_short') }}{% endif %}{% if m.topic %} · {{ m.topic }}{% endif %}</small>
+      {% if m.description %}<p>{{ m.description[:110] }}</p>{% endif %}
+      <span class="mat-foot">
+        {% if m.kind == 'adapted' %}<span class="pill pill-violet">{{ icon('wand', size=13) }} {{ t('adapted') }}</span>{% else %}<span class="pill pill-info">{{ icon('upload', size=13) }} {{ t('uploaded') }}</span>{% endif %}
+        <small>{{ (m.created_at or '')[:10] }}</small>
+      </span>
+    </a>
+  {% else %}
+    {% call empty(t('no_materials'), t('no_materials_d'), 'folder') %}
+      <a class="btn btn-primary btn-sm" href="{{ url_for('materials.upload') }}">{{ icon('upload', size=16) }} {{ t('upload_material') }}</a>
+    {% endcall %}
+  {% endfor %}
+</div>
+{% endblock %}

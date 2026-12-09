@@ -1,0 +1,37 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty, kind_pill, bar with context %}
+{% block title %}{{ t('nav_assignments') }}{% endblock %}
+{% block crumbs %}{{ t('nav_assignments') }}{% endblock %}
+{% block content %}
+{% call page_head(t('nav_assignments'), t('assignments_sub'), 'clipboard') %}
+  {% if session.role == 'teacher' %}<a class="btn btn-primary" href="{{ url_for('assignments.new') }}">{{ icon('plus', size=18) }} {{ t('new_assignment') }}</a>{% endif %}
+{% endcall %}
+{% if classes %}
+<div class="toolbar"><div class="tabs">
+  <a class="tab {{ 'on' if not cls }}" href="{{ url_for('assignments.index') }}">{{ t('all') }}</a>
+  {% for c in classes %}<a class="tab {{ 'on' if cls == c.id }}" href="{{ url_for('assignments.index', **{'class': c.id}) }}">{{ c.name }}</a>{% endfor %}
+</div></div>
+{% endif %}
+<section class="card">
+  {% if rows %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>{{ t('assignment') }}</th><th>{{ t('class') }}</th><th>{{ t('due_date') }}</th><th>{{ t('submissions') }}</th><th><span class="sr-only">{{ t('open') }}</span></th></tr></thead>
+    <tbody>
+    {% for a in rows %}
+      {% set total = 1 if a.student_id else (a.n_students or 0) %}
+      <tr>
+        <td>{{ kind_pill(a.kind) }} <a href="{{ url_for('assignments.detail', aid=a.id) }}"><b>{{ a.title or t('untitled') }}</b></a>
+          {% if a.student_id %}<span class="pill pill-violet">{{ icon('user', size=12) }} {{ t('individual') }}</span>{% endif %}
+          {% if not a.class_id %}<span class="pill pill-warn">{{ t('no_class_pill') }}</span>{% endif %}</td>
+        <td>{{ a.class_title or (a.class_name or '—') }}</td>
+        <td>{% if a.due_date %}{{ a.due_date }}{% if a.due_date < today %} <span class="pill pill-muted">{{ t('closed') }}</span>{% endif %}{% else %}—{% endif %}</td>
+        <td class="w-bar">{% if total %}{{ bar(a.n_sub, total, 'cyan', t('submissions')) }}{% endif %}<small>{{ a.n_sub }}{% if total %} / {{ total }}{% endif %}{% if a.n_pending %} · <b class="warn-text">{{ a.n_pending }} {{ t('to_review') }}</b>{% endif %}</small></td>
+        <td><a class="btn btn-ghost btn-sm" href="{{ url_for('assignments.detail', aid=a.id) }}">{{ t('open') }}</a></td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}
+    {% call empty(t('no_assignments'), t('no_assignments_d'), 'clipboard') %}{% if session.role == 'teacher' %}<a class="btn btn-primary btn-sm" href="{{ url_for('assignments.new') }}">{{ t('new_assignment') }}</a>{% endif %}{% endcall %}
+  {% endif %}
+</section>
+{% endblock %}

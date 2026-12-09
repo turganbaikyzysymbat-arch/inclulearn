@@ -1,0 +1,63 @@
+{% extends "public_base.html" %}
+{% block title %}{{ t('login') if mode == 'login' else t('register') }}{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="auth-side">
+    <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="56" height="56">
+    <h2>{{ t('auth_side_title') }}</h2>
+    <p>{{ t('auth_side_text') }}</p>
+    <ul>
+      <li>{{ icon('wand', size=18) }} {{ t('feat_studio_t') }}</li>
+      <li>{{ icon('chat', size=18) }} Ayla AI</li>
+      <li>{{ icon('accessibility', size=18) }} {{ t('feat_a11y_t') }}</li>
+    </ul>
+  </div>
+  <div class="auth-card">
+    {% if mode == 'login' %}
+      <h1>{{ t('login_title') }}</h1>
+      <p class="muted">{{ t('login_sub') }}</p>
+      <form method="post" class="form" novalidate>
+        {{ csrf_field() }}
+        <label class="field"><span>Email</span><input name="email" type="email" required autocomplete="username" id="email"></label>
+        <label class="field"><span>{{ t('password') }}</span><input name="password" type="password" required autocomplete="current-password" id="password"></label>
+        <button class="btn btn-primary btn-block" type="submit">{{ t('login') }} {{ icon('arrow-right', size=18) }}</button>
+      </form>
+      <p class="alt">{{ t('no_account') }} <a href="{{ url_for('auth.register') }}">{{ t('register') }}</a></p>
+      {% if demo %}
+      <div class="demo-accounts">
+        <h2>{{ icon('play', size=16) }} {{ t('demo_accounts') }}</h2>
+        <p class="hint">{{ t('demo_accounts_hint') }}</p>
+        <div class="demo-grid">
+          {% for r, e, p in demo %}
+          <button type="button" class="demo-acc" data-fill-email="{{ e }}" data-fill-password="{{ p }}">
+            {{ icon({'teacher':'grad','student':'book','admin':'shield'}[r], size=20) }}
+            <span><b>{{ t('role_' ~ r) }}</b><small>{{ e }}</small></span>
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    {% else %}
+      <h1>{{ t('register_title') }}</h1>
+      <p class="muted">{{ t('register_sub') }}</p>
+      <form method="post" class="form">
+        {{ csrf_field() }}
+        <fieldset class="role-choice">
+          <legend>{{ t('i_am') }}</legend>
+          <label><input type="radio" name="role" value="teacher" checked><span>{{ icon('grad') }} {{ t('role_teacher') }}</span></label>
+          <label><input type="radio" name="role" value="student"><span>{{ icon('book') }} {{ t('role_student') }}</span></label>
+        </fieldset>
+        <label class="field"><span>{{ t('full_name') }}</span><input name="name" required maxlength="80" autocomplete="name"></label>
+        <label class="field"><span>Email</span><input name="email" type="email" required autocomplete="email"></label>
+        <div class="row2">
+          <label class="field"><span>{{ t('password') }}</span><input name="password" type="password" required minlength="8" autocomplete="new-password" aria-describedby="pw-hint"></label>
+          <label class="field"><span>{{ t('password_repeat') }}</span><input name="password2" type="password" required minlength="8" autocomplete="new-password"></label>
+        </div>
+        <small id="pw-hint" class="hint">{{ t('password_hint') }}</small>
+        <button class="btn btn-primary btn-block" type="submit">{{ t('create_account') }}</button>
+      </form>
+      <p class="alt">{{ t('have_account') }} <a href="{{ url_for('auth.login') }}">{{ t('login') }}</a></p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

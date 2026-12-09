@@ -1,0 +1,18 @@
+{% extends "layout_app.html" %}
+{% block title %}{{ m.title }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('assignments.index') }}">{{ t('nav_my_tasks') }}</a> / {{ m.title }}{% endblock %}
+{% block content %}
+<article class="card reader">
+  <header class="reader-head">
+    <h1>{{ m.title }}</h1>
+    <p class="muted">{{ m.subject or '' }}{% if m.grade %} · {{ m.grade }} {{ t('grade_short') }}{% endif %}</p>
+    <div class="btn-row">
+      <button class="btn btn-soft btn-sm" type="button" data-tts-target="reader-body">{{ icon('volume', size=16) }} {{ t('listen') }}</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-tts-stop>{{ icon('stop', size=16) }} {{ t('stop') }}</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-focus-mode="reader-body">{{ icon('target', size=16) }} {{ t('focus_mode') }}</button>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('materials.download_pdf', mid=m.id) }}">{{ icon('download', size=16) }} PDF</a>
+    </div>
+  </header>
+  <div class="reading pre-wrap" id="reader-body">{{ m.adapted or m.original }}</div>
+</article>
+{% endblock %}

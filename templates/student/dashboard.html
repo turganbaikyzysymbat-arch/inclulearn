@@ -1,0 +1,91 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import stat, empty, kind_pill, bar with context %}
+{% block title %}{{ t('nav_dashboard') }}{% endblock %}
+{% block crumbs %}{{ t('nav_dashboard') }}{% endblock %}
+{% block content %}
+<section class="welcome welcome-student">
+  <div class="welcome-profile">
+    <span class="avatar xl">{{ (user.name or '?')[:1]|upper }}</span>
+  </div>
+  <div class="welcome-text">
+    <span class="eyebrow light">{{ t('student_space') }}</span>
+    <h1>{{ t('hello', name=(session.name or '').split(' ')[0]) }} ✨</h1>
+    <p>{% if p.pending %}{{ t('student_welcome_tasks', n=p.pending) }}{% else %}{{ t('student_welcome_done') }}{% endif %}</p>
+  </div>
+  <div class="streak-box">
+    <span class="flame">{{ icon('flame', size=28) }}</span>
+    <b>{{ p.streak }}</b><small>{{ t('day_streak') }}</small>
+  </div>
+</section>
+
+<section class="stats">
+  {{ stat(t('st_points'), p.points, 'star', 'amber') }}
+  {{ stat(t('st_active_tasks'), p.pending, 'clipboard', 'purple') }}
+  {{ stat(t('st_done_tasks'), p.done, 'check-circle', 'green') }}
+  {{ stat(t('st_avg_score'), (p.avg ~ '%') if p.avg is not none else '—', 'chart', 'cyan') }}
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head"><h2>{{ icon('target') }} {{ t('todays_tasks') }}</h2><a class="link" href="{{ url_for('assignments.index') }}">{{ t('see_all') }}</a></div>
+    {% for a in todays %}
+      <a class="task-card" href="{{ url_for('assignments.detail', aid=a.id) }}">
+        <span class="tc-ic">{{ icon({'material':'book','quiz':'quiz','homework':'edit'}.get(a.kind,'clipboard')) }}</span>
+        <span class="ri-main"><b>{{ a.title }}</b><small>{{ a.class_title }}{% if a.due_date %} · {{ t('due') }} {{ a.due_date }}{% if a.due_date < today %} <span class="pill pill-danger">{{ t('overdue') }}</span>{% endif %}{% endif %}</small></span>
+        <span class="btn btn-soft btn-sm">{{ t('start') }}</span>
+      </a>
+    {% else %}
+      {% call empty(t('all_done'), t('all_done_d'), 'trophy') %}{% endcall %}
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>{{ icon('chart') }} {{ t('my_progress') }}</h2></div>
+    <div class="progress-ring-row">
+      <div class="ring" style="--p: {{ p.completion }}" role="img" aria-label="{{ t('completion') }} {{ p.completion }}%">
+        <span><b>{{ p.completion }}%</b><small>{{ t('completion') }}</small></span>
+      </div>
+      <ul class="kv">
+        <li><span>{{ t('st_done_tasks') }}</span><b>{{ p.done }} / {{ p.total }}</b></li>
+        <li><span>{{ t('quiz_attempts') }}</span><b>{{ p.attempts|length }}</b></li>
+        <li><span>{{ t('st_avg_score') }}</span><b>{{ (p.avg ~ '%') if p.avg is not none else '—' }}</b></li>
+        <li><span>{{ t('nav_my_classes') }}</span><b>{{ p.classes }}</b></li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>{{ icon('trophy') }} {{ t('badges') }}</h2></div>
+  <div class="badges">
+    {% for key, ic, earned in p.badges %}
+      <div class="badge-item {{ 'earned' if earned else 'locked' }}" title="{{ t('badge_' ~ key ~ '_d') }}">
+        <span class="b-ic">{{ icon(ic, size=26) }}</span>
+        <b>{{ t('badge_' ~ key) }}</b><small>{{ t('badge_' ~ key ~ '_d') }}</small>
+        <span class="sr-only">{{ t('earned') if earned else t('locked') }}</span>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head"><h2>{{ icon('book') }} {{ t('my_subjects') }}</h2><a class="link" href="{{ url_for('classes.index') }}">{{ t('nav_my_classes') }}</a></div>
+    {% for s in subjects %}
+      <div class="row-item"><span class="subj-dot"></span><span class="ri-main"><b>{{ s.subject or s.name }}</b><small>{{ s.name }} · {{ s.teacher }}</small></span></div>
+    {% else %}
+      {% call empty(t('no_classes_student'), t('no_classes_student_d'), 'class') %}<a class="btn btn-primary btn-sm" href="{{ url_for('classes.index') }}">{{ t('join_class') }}</a>{% endcall %}
+    {% endfor %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>{{ icon('lightbulb') }} {{ t('recommended') }}</h2></div>
+    {% for r in recs %}
+      <a class="row-item" href="{{ r.url }}"><span class="qa-ic sm">{{ icon(r.icon, size=18) }}</span><span class="ri-main"><b>{{ r.text }}</b></span>{{ icon('arrow-right', size=16) }}</a>
+    {% endfor %}
+    <a class="ayla-promo" href="{{ url_for('ayla.index') }}">
+      <img src="{{ url_for('static', filename='img/ayla.svg') }}" alt="" width="44" height="44">
+      <span><b>{{ t('ask_ayla') }}</b><small>{{ t('ask_ayla_d') }}</small></span>
+    </a>
+  </section>
+</div>
+{% endblock %}

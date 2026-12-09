@@ -1,0 +1,55 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty, confirm_button with context %}
+{% block title %}{{ t('nav_users') }}{% endblock %}
+{% block crumbs %}{{ t('nav_users') }}{% endblock %}
+{% block content %}
+{% call page_head(t('nav_users'), t('users_sub'), 'users') %}
+  <button class="btn btn-primary" type="button" data-open-modal="new-user">{{ icon('plus', size=18) }} {{ t('create_user') }}</button>
+{% endcall %}
+<div class="toolbar">
+  <div class="tabs">{% for r in ['', 'teacher', 'student', 'admin'] %}<a class="tab {{ 'on' if role == r }}" href="{{ url_for('admin.users', role=r, q=q) }}">{{ t('role_' ~ r) if r else t('all') }}</a>{% endfor %}</div>
+  <form class="search" method="get"><input type="hidden" name="role" value="{{ role }}"><label class="sr-only" for="uq">{{ t('search') }}</label>{{ icon('search', size=18) }}<input id="uq" name="q" value="{{ q }}" placeholder="{{ t('search') }}…"></form>
+</div>
+<section class="card">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>{{ t('name') }}</th><th>{{ t('role') }}</th><th>{{ t('status') }}</th><th>{{ t('created') }}</th><th>{{ t('actions') }}</th></tr></thead>
+    <tbody>
+    {% for u in users %}
+      <tr class="{{ 'row-off' if u.is_active == 0 }}">
+        <td><span class="avatar sm">{{ u.name[:1] }}</span> <b>{{ u.name }}</b><br><small class="muted">{{ u.email }}</small></td>
+        <td>
+          <form method="post" action="{{ url_for('admin.change_role', user_id=u.id) }}" class="inline">{{ csrf_field() }}
+            <label class="sr-only" for="r{{ u.id }}">{{ t('role') }}</label>
+            <select id="r{{ u.id }}" name="role" data-autosubmit {{ 'disabled' if u.id == session.uid }}>{% for r in ['teacher','student','admin'] %}<option value="{{ r }}" {{ 'selected' if u.role == r }}>{{ t('role_' ~ r) }}</option>{% endfor %}</select>
+          </form>
+        </td>
+        <td>{% if u.is_active == 0 %}<span class="pill pill-danger">{{ t('disabled') }}</span>{% else %}<span class="pill pill-ok">{{ t('active') }}</span>{% endif %}</td>
+        <td><small>{{ (u.created_at or '')[:10] }}</small><br><small class="muted">{{ t('last_login') }}: {{ (u.last_login or '—')[:16] }}</small></td>
+        <td class="actions">
+          {% if u.id != session.uid %}
+          <form method="post" action="{{ url_for('admin.toggle', user_id=u.id) }}" class="inline">{{ csrf_field() }}<button class="btn btn-ghost btn-sm" type="submit">{{ t('enable') if u.is_active == 0 else t('disable') }}</button></form>
+          <details class="pw-reset"><summary class="btn btn-ghost btn-sm">{{ icon('key', size=14) }}</summary>
+            <form method="post" action="{{ url_for('admin.reset_password', user_id=u.id) }}" class="inline-form">{{ csrf_field() }}<label class="sr-only" for="pw{{ u.id }}">{{ t('new_password') }}</label><input id="pw{{ u.id }}" name="password" type="password" minlength="8" required placeholder="{{ t('new_password') }}"><button class="btn btn-soft btn-sm">{{ t('save') }}</button></form></details>
+          {{ confirm_button(url_for('admin.delete_user', user_id=u.id), '', t('confirm_delete_user'), 'btn btn-ghost btn-sm danger-text') }}
+          {% else %}<small class="muted">{{ t('you') }}</small>{% endif %}
+        </td>
+      </tr>
+    {% else %}<tr><td colspan="5">{% call empty(t('no_users'), '', 'users') %}{% endcall %}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<dialog class="modal" id="new-user" aria-labelledby="nu-title">
+  <form method="post" action="{{ url_for('admin.create_user') }}" class="form">
+    {{ csrf_field() }}
+    <div class="modal-head"><h2 id="nu-title">{{ t('create_user') }}</h2><button class="icon-btn" type="button" data-close-modal aria-label="{{ t('close') }}">{{ icon('x') }}</button></div>
+    <label class="field"><span>{{ t('full_name') }}</span><input name="name" required maxlength="80"></label>
+    <label class="field"><span>Email</span><input name="email" type="email" required></label>
+    <div class="row2">
+      <label class="field"><span>{{ t('password') }}</span><input name="password" type="password" minlength="8" required></label>
+      <label class="field"><span>{{ t('role') }}</span><select name="role">{% for r in ['teacher','student','admin'] %}<option value="{{ r }}">{{ t('role_' ~ r) }}</option>{% endfor %}</select></label>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" type="button" data-close-modal>{{ t('cancel') }}</button><button class="btn btn-primary" type="submit">{{ t('create') }}</button></div>
+  </form>
+</dialog>
+{% endblock %}

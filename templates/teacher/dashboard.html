@@ -1,0 +1,92 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import stat, empty, demo_data_banner, kind_pill with context %}
+{% block title %}{{ t('nav_dashboard') }}{% endblock %}
+{% block crumbs %}{{ t('nav_dashboard') }}{% endblock %}
+{% block content %}
+<section class="welcome">
+  <div class="welcome-text">
+    <span class="eyebrow light">{{ t('teacher_space') }}</span>
+    <h1>{{ t('hello', name=(session.name or '').split(' ')[0]) }} 👋</h1>
+    <p>{{ t('teacher_welcome') }}</p>
+    <div class="welcome-cta">
+      <a class="btn btn-white" href="{{ url_for('studio.index') }}">{{ icon('wand', size=18) }} {{ t('open_studio') }}</a>
+      <a class="btn btn-glass" href="{{ url_for('assignments.new') }}">{{ icon('plus', size=18) }} {{ t('new_assignment') }}</a>
+    </div>
+  </div>
+  <div class="welcome-profile">
+    <span class="avatar xl">{{ (user.name or '?')[:1]|upper }}</span>
+    <div><b>{{ user.name }}</b><small>{{ user.school or t('role_teacher') }}</small><small>{{ user.email }}</small></div>
+  </div>
+</section>
+
+{% if has_demo %}{{ demo_data_banner() }}{% endif %}
+
+<section class="stats">
+  {{ stat(t('st_students'), stats.students, 'users', 'purple') }}
+  {{ stat(t('st_classes'), stats.classes, 'class', 'cyan') }}
+  {{ stat(t('st_active'), stats.active, 'clipboard', 'violet') }}
+  {{ stat(t('st_completed'), stats.completed, 'check-circle', 'green') }}
+  {{ stat(t('st_avg'), (stats.avg ~ '%') if stats.avg is not none else '—', 'chart', 'amber', t('st_avg_note')) }}
+</section>
+
+<section class="quick">
+  <h2 class="sec-title">{{ t('quick_actions') }}</h2>
+  <div class="quick-grid">
+    {% for url, ic, k in [(url_for('studio.index'),'wand','qa_adapt'),(url_for('quizzes.generator'),'quiz','qa_quiz'),
+        (url_for('materials.upload'),'upload','qa_upload'),
+        (url_for('classes.index'),'class','qa_class'),(url_for('assignments.assessment'),'check-circle','qa_assess')] %}
+    <a class="qa" href="{{ url }}"><span class="qa-ic">{{ icon(ic) }}</span><span><b>{{ t(k ~ '_t') }}</b><small>{{ t(k ~ '_d') }}</small></span>
+      {% if k == 'qa_assess' and stats.pending %}<span class="count-badge">{{ stats.pending }}</span>{% endif %}</a>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head"><h2>{{ icon('calendar') }} {{ t('upcoming') }}</h2><a class="link" href="{{ url_for('assignments.index') }}">{{ t('see_all') }}</a></div>
+    {% for a in upcoming %}
+      <a class="row-item" href="{{ url_for('assignments.detail', aid=a.id) }}">
+        <span class="date-chip"><b>{{ a.due_date[8:10] }}</b><small>{{ a.due_date[5:7] }}</small></span>
+        <span class="ri-main"><b>{{ a.title }}</b><small>{{ a.class_title }} · {{ t('submitted_of', n=a.n_sub, total=(1 if a.student_id else a.n_students)) }}</small></span>
+        {{ kind_pill(a.kind) }}
+      </a>
+    {% else %}
+      {% call empty(t('no_upcoming'), t('no_upcoming_d'), 'calendar') %}<a class="btn btn-soft btn-sm" href="{{ url_for('assignments.new') }}">{{ t('new_assignment') }}</a>{% endcall %}
+    {% endfor %}
+    {% if stats.pending %}
+      <a class="banner banner-warn mt" href="{{ url_for('assignments.assessment') }}">{{ icon('bell') }}<span>{{ t('pending_reviews', n=stats.pending) }}</span>{{ icon('arrow-right', size=16) }}</a>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>{{ icon('clock') }} {{ t('recent_activity') }}</h2></div>
+    <ul class="timeline">
+      {% for e in activity %}
+        <li class="tl-{{ e.what }}">
+          <span class="tl-dot"></span>
+          <div><b>{% if e.what == 'submitted' %}{{ t('act_submitted', who=e.who) }}{% elif e.what == 'material' %}{{ t('act_material') }}{% else %}{{ t('act_assigned') }}{% endif %}</b>
+            <span>{{ e.item }}</span><small>{{ (e.at or '')[:16] }}</small></div>
+        </li>
+      {% else %}
+        <li class="muted">{{ t('no_activity') }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>{{ icon('class') }} {{ t('nav_classes') }}</h2><a class="link" href="{{ url_for('classes.index') }}">{{ t('see_all') }}</a></div>
+  <div class="class-grid">
+    {% for c in classes %}
+      <a class="class-card" href="{{ url_for('classes.detail', cid=c.id) }}">
+        <span class="cc-band"></span>
+        <b>{{ c.name }}</b>
+        <small>{{ c.subject or '—' }}{% if c.grade %} · {{ c.grade }} {{ t('grade_short') }}{% endif %}</small>
+        <span class="cc-meta">{{ icon('users', size=16) }} {{ c.n }} · <code>{{ c.join_code }}</code></span>
+      </a>
+    {% else %}
+      {% call empty(t('no_classes'), t('no_classes_d'), 'class') %}<a class="btn btn-primary btn-sm" href="{{ url_for('classes.index') }}">{{ icon('plus', size=16) }} {{ t('create_class') }}</a>{% endcall %}
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

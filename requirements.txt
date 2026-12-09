@@ -1,0 +1,11 @@
+# IncluLearn AI 5.0 — Python 3.10+
+Flask>=3.0,<4
+Werkzeug>=3.0
+pypdf>=4.0            # local PDF text extraction
+python-docx>=1.1      # local DOCX text extraction
+python-pptx>=0.6.23   # local PPTX text extraction
+reportlab>=4.0        # PDF export (Kazakh/Russian supported via bundled DejaVu fonts)
+certifi>=2024.2       # SSL root certificates (fixes macOS 'no internet' error)
+python-dotenv>=1.0    # reads .env
+waitress>=3.0         # production server (optional)
+pytest>=8.0           # tests

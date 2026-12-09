@@ -1,0 +1,59 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import stat, demo_data_banner with context %}
+{% block title %}{{ t('admin_title') }}{% endblock %}
+{% block crumbs %}{{ t('admin_title') }}{% endblock %}
+{% block content %}
+<section class="welcome welcome-admin">
+  <div class="welcome-text">
+    <span class="eyebrow light">{{ t('admin_eyebrow') }}</span>
+    <h1>{{ t('admin_title') }}</h1>
+    <p>{{ t('admin_welcome') }}</p>
+    <div class="welcome-cta"><a class="btn btn-white" href="{{ url_for('admin.users') }}">{{ icon('users', size=18) }} {{ t('manage_users') }}</a>
+      <a class="btn btn-glass" href="{{ url_for('analytics.index') }}">{{ icon('chart', size=18) }} {{ t('nav_analytics') }}</a></div>
+  </div>
+  <div class="sys-box">
+    <div><small>{{ t('ai_mode') }}</small><b>{{ t('ai_mode_off') if ai.is_demo else 'LIVE AI' }}</b></div>
+    <div><small>{{ t('version') }}</small><b>{{ version }}</b></div>
+    <div><small>{{ t('active_7d') }}</small><b>{{ stats.active_7d }}</b></div>
+  </div>
+</section>
+{% if has_demo %}{{ demo_data_banner() }}{% endif %}
+<section class="stats">
+  {{ stat(t('st_users'), stats.users, 'users', 'purple') }}
+  {{ stat(t('st_teachers'), stats.teachers, 'grad', 'violet') }}
+  {{ stat(t('st_students'), stats.students, 'book', 'cyan') }}
+  {{ stat(t('st_classes'), stats.classes, 'class', 'green') }}
+  {{ stat(t('nav_feedback'), stats.feedback_new, 'message', 'amber', t('new_lc')) }}
+</section>
+<div class="grid-2">
+  <section class="card">
+    <div class="card-head"><h2>{{ icon('users') }} {{ t('recent_users') }}</h2><a class="link" href="{{ url_for('admin.users') }}">{{ t('see_all') }}</a></div>
+    {% for u in recent_users %}
+      <div class="row-item"><span class="avatar sm">{{ u.name[:1] }}</span><span class="ri-main"><b>{{ u.name }}</b><small>{{ u.email }}</small></span><span class="pill pill-kind">{{ t('role_' ~ u.role) }}</span></div>
+    {% endfor %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>{{ icon('clock') }} {{ t('platform_activity') }}</h2></div>
+    <ul class="timeline">
+      {% for a in activity %}<li><span class="tl-dot"></span><div><b>{{ a.name or '—' }}</b> <span>{{ t('act_' ~ a.action) if t('act_' ~ a.action) != 'act_' ~ a.action else a.action }}</span><small>{{ (a.created_at or '')[:16] }}</small></div></li>
+      {% else %}<li class="muted">{{ t('no_activity') }}</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+<section class="card">
+  <div class="card-head"><h2>{{ icon('settings') }} {{ t('system_tools') }}</h2></div>
+  <div class="sys-tools">
+    <div><b>{{ t('stat_materials') }}</b><span>{{ stats.materials }}</span></div>
+    <div><b>{{ t('nav_assignments') }}</b><span>{{ stats.assignments }}</span></div>
+    <form method="post" action="{{ url_for('admin.demo_data') }}" data-confirm="{{ t('confirm_demo_toggle') }}">{{ csrf_field() }}
+      {% if has_demo %}<input type="hidden" name="action" value="remove"><button class="btn btn-ghost btn-sm" type="submit">{{ icon('trash', size=16) }} {{ t('remove_demo') }}</button>
+      {% else %}<input type="hidden" name="action" value="add"><button class="btn btn-soft btn-sm" type="submit">{{ icon('plus', size=16) }} {{ t('add_demo') }}</button>{% endif %}
+    </form>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('main.health') }}">{{ icon('shield', size=16) }} /health</a>
+    {% if not ai.is_demo %}<button type="button" class="btn btn-soft btn-sm" data-ai-test="{{ url_for('admin.ai_test') }}">{{ icon('bolt', size=16) }} {{ t('ai_test_btn') }}</button>{% endif %}
+  </div>
+  <div id="ai-test-out" class="extract-status" role="status" aria-live="polite"></div>
+  <div hidden>
+  </div>
+</section>
+{% endblock %}

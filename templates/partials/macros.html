@@ -1,0 +1,71 @@
+{% macro mode_badge(ai) -%}
+  {% if not ai.is_demo %}
+    <span class="mode-badge live" tabindex="0" title="{{ t('live_badge_title') }}"><span class="dot"></span>LIVE AI</span>
+  {% endif %}
+{%- endmacro %}
+
+{% macro lang_switch(lang, LANGUAGES) -%}
+  <details class="lang-menu">
+    <summary aria-label="{{ t('language') }}">{{ icon('language', size=18) }}<span>{{ lang|upper }}</span></summary>
+    <div class="lang-list">
+      {% for code, name in LANGUAGES.items() %}
+        <a href="{{ url_for('main.set_lang', code=code, next=request.full_path) }}" lang="{{ code }}" class="{{ 'on' if code == lang }}">{{ name }}</a>
+      {% endfor %}
+    </div>
+  </details>
+{%- endmacro %}
+
+{% macro page_head(title, subtitle='', ic='sparkles', eyebrow='') -%}
+  <section class="page-head">
+    <div class="ph-icon">{{ icon(ic, size=26) }}</div>
+    <div class="ph-text">
+      {% if eyebrow %}<div class="eyebrow">{{ eyebrow }}</div>{% endif %}
+      <h1>{{ title }}</h1>
+      {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+    </div>
+    <div class="ph-actions">{{ caller() if caller }}</div>
+  </section>
+{%- endmacro %}
+
+{% macro stat(label, value, ic, tone='purple', note='') -%}
+  <article class="stat tone-{{ tone }}">
+    <span class="stat-ic">{{ icon(ic) }}</span>
+    <div><small>{{ label }}</small><strong>{{ value }}</strong>{% if note %}<em>{{ note }}</em>{% endif %}</div>
+  </article>
+{%- endmacro %}
+
+{% macro empty(title, text='', ic='inbox') -%}
+  <div class="empty">
+    <span class="empty-ic">{{ icon(ic, size=30) }}</span>
+    <h3>{{ title }}</h3>
+    {% if text %}<p>{{ text }}</p>{% endif %}
+    {{ caller() if caller }}
+  </div>
+{%- endmacro %}
+
+{% macro demo_data_banner() -%}{%- endmacro %}
+
+{% macro status_pill(status) -%}
+  {% set map = {'pending': ('warn', t('st_pending')), 'reviewed': ('ok', t('st_reviewed')), 'auto': ('info', t('st_auto')),
+                'new': ('warn', t('st_new')), 'resolved': ('ok', t('st_resolved')), 'none': ('muted', t('st_not_started'))} %}
+  {% set p = map.get(status or 'none', ('muted', status)) %}
+  <span class="pill pill-{{ p[0] }}">{{ p[1] }}</span>
+{%- endmacro %}
+
+{% macro kind_pill(kind) -%}
+  {% set ic = {'material':'book','quiz':'quiz','homework':'edit'}.get(kind, 'clipboard') %}
+  <span class="pill pill-kind">{{ icon(ic, size=14) }} {{ t('kind_' ~ (kind or 'homework')) }}</span>
+{%- endmacro %}
+
+{% macro bar(value, max=100, tone='purple', label='') -%}
+  {% set pct = ((value or 0) * 100 / (max or 1))|round|int %}
+  <div class="bar" role="img" aria-label="{{ label }} {{ pct }}%"><span class="bar-fill tone-{{ tone }}" style="--w: {{ [pct,100]|min }}%"></span></div>
+{%- endmacro %}
+
+{% macro subject_name(key) -%}{{ t('subj_' ~ key) if key and t('subj_' ~ key) != 'subj_' ~ key else (key or '—') }}{%- endmacro %}
+
+{% macro confirm_button(action, label, message, cls='btn btn-danger btn-sm', ic='trash') -%}
+  <form method="post" action="{{ action }}" class="inline" data-confirm="{{ message }}">{{ csrf_field() }}
+    <button type="submit" class="{{ cls }}">{{ icon(ic, size=16) }} {{ label }}</button>
+  </form>
+{%- endmacro %}

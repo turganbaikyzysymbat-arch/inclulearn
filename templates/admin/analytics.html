@@ -1,0 +1,47 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, bar, stat, demo_data_banner with context %}
+{% block title %}{{ t('nav_analytics') }}{% endblock %}
+{% block crumbs %}{{ t('nav_analytics') }}{% endblock %}
+{% block content %}
+{% call page_head(t('platform_analytics'), t('platform_analytics_sub'), 'chart') %}{% endcall %}
+{% if has_demo %}{{ demo_data_banner() }}{% endif %}
+<section class="stats">
+  {{ stat(t('st_users'), totals.users, 'users', 'purple') }}
+  {{ stat(t('st_submissions'), totals.submissions, 'inbox', 'cyan') }}
+  {{ stat(t('quiz_attempts'), totals.attempts, 'quiz', 'violet') }}
+  {{ stat(t('ayla_questions'), totals.ayla, 'chat', 'green') }}
+</section>
+<div class="grid-2">
+  <section class="card">
+    <h2>{{ icon('calendar') }} {{ t('activity_14d') }}</h2>
+    {% set mx = namespace(v=1) %}{% for d, r in act.items() %}{% set s = r.teacher + r.student + r.admin %}{% if s > mx.v %}{% set mx.v = s %}{% endif %}{% endfor %}
+    <div class="colchart stacked" role="img" aria-label="{{ t('activity_14d') }}">
+      {% for d, r in act.items() %}
+        <div class="col" title="{{ d }} — {{ t('role_teacher') }}: {{ r.teacher }}, {{ t('role_student') }}: {{ r.student }}">
+          <span class="col-stack" style="--h: {{ ((r.teacher + r.student + r.admin) * 100 / mx.v)|round|int }}%">
+            <span class="seg-t" style="flex: {{ r.teacher }}"></span><span class="seg-s" style="flex: {{ r.student }}"></span><span class="seg-a" style="flex: {{ r.admin }}"></span>
+          </span><small>{{ d[8:10] }}</small></div>
+      {% endfor %}
+    </div>
+    <div class="legend-row"><span><i class="lg-t"></i>{{ t('role_teacher') }}</span><span><i class="lg-s"></i>{{ t('role_student') }}</span><span><i class="lg-a"></i>{{ t('role_admin') }}</span></div>
+  </section>
+  <section class="card">
+    <h2>{{ icon('users') }} {{ t('users_by_role') }}</h2>
+    {% set total = [totals.users, 1]|max %}
+    {% for r in ['teacher','student','admin'] %}
+      <div class="mini-row"><span class="pill pill-kind">{{ t('role_' ~ r) }}</span>{{ bar(roles.get(r, 0), total, {'teacher':'purple','student':'cyan','admin':'amber'}[r], t('role_' ~ r)) }}<b>{{ roles.get(r, 0) }}</b></div>
+    {% endfor %}
+    <h3 class="mt">{{ icon('bolt', size=18) }} {{ t('top_actions') }}</h3>
+    {% set amx = [actions|map(attribute='n')|max if actions else 1, 1]|max %}
+    {% for a in actions %}<div class="mini-row"><span class="act-name">{{ t('act_' ~ a.action) if t('act_' ~ a.action) != 'act_' ~ a.action else a.action }}</span>{{ bar(a.n, amx, 'violet', a.action) }}<b>{{ a.n }}</b></div>{% endfor %}
+  </section>
+</div>
+<section class="card">
+  <h2>{{ icon('grad') }} {{ t('teacher_activity') }}</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>{{ t('name') }}</th><th>{{ t('st_classes') }}</th><th>{{ t('nav_materials') }}</th><th>{{ t('nav_assignments') }}</th><th>{{ t('actions_count') }}</th></tr></thead>
+    <tbody>{% for u in teachers %}<tr><td>{{ u.name }}</td><td>{{ u.classes }}</td><td>{{ u.materials }}</td><td>{{ u.assignments }}</td><td>{{ u.actions }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">—</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

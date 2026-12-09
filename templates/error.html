@@ -1,0 +1,13 @@
+{% extends "layout_app.html" if session.uid else "public_base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="error-page">
+  <div class="err-code">{{ code }}</div>
+  <h1>{{ title }}</h1>
+  <p>{{ message }}</p>
+  <div class="err-actions">
+    <a class="btn btn-primary" href="{{ url_for('main.dashboard') if session.uid else url_for('main.home') }}">{{ icon('home', size=18) }} {{ t('go_home') }}</a>
+    <button class="btn btn-ghost" type="button" onclick="history.back()">{{ icon('arrow-left', size=18) }} {{ t('back') }}</button>
+  </div>
+</section>
+{% endblock %}

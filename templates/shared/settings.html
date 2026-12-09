@@ -1,0 +1,57 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head with context %}
+{% block title %}{{ t('nav_settings') }}{% endblock %}
+{% block crumbs %}{{ t('nav_settings') }}{% endblock %}
+{% block content %}
+{% call page_head(t('nav_settings'), t('settings_sub'), 'settings') %}{% endcall %}
+<div class="grid-2">
+  <section class="card">
+    <h2>{{ icon('language') }} {{ t('language') }}</h2>
+    <p class="muted">{{ t('language_d') }}</p>
+    <div class="lang-cards">
+      {% for code, name in LANGUAGES.items() %}
+        <a class="lang-card {{ 'on' if code == lang }}" href="{{ url_for('main.set_lang', code=code, next=url_for('main.settings')) }}" lang="{{ code }}" {% if code == lang %}aria-current="true"{% endif %}>
+          <b>{{ code|upper }}</b><span>{{ name }}</span>{% if code == lang %}{{ icon('check', size=18) }}{% endif %}</a>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="card">
+    <h2>{{ icon('accessibility') }} {{ t('a11y_title') }}</h2>
+    <p class="muted">{{ t('a11y_settings_d') }}</p>
+    <div class="settings-a11y">
+      <div class="a11y-row"><span>{{ t('a11y_font') }}</span><div class="seg"><button type="button" data-fs="-1" aria-label="{{ t('a11y_smaller') }}">A−</button><output data-fs-out>100%</output><button type="button" data-fs="1" aria-label="{{ t('a11y_bigger') }}">A+</button></div></div>
+      <label class="switch-row"><span>{{ icon('contrast') }} {{ t('a11y_contrast') }}</span><input type="checkbox" data-a11y="hc"><i></i></label>
+      <label class="switch-row"><span>{{ icon('pause') }} {{ t('a11y_motion') }}</span><input type="checkbox" data-a11y="rm"><i></i></label>
+      <label class="switch-row"><span>{{ icon('text') }} {{ t('a11y_dyslexia') }}</span><input type="checkbox" data-a11y="dys"><i></i></label>
+      <label class="switch-row"><span>{{ icon('list') }} {{ t('a11y_spacing') }}</span><input type="checkbox" data-a11y="ls"><i></i></label>
+      <div class="btn-row"><button type="button" class="btn btn-soft btn-sm" data-tts-text="{{ t('tts_test_phrase') }}">{{ icon('volume', size=16) }} {{ t('tts_test') }}</button><button type="button" class="link-btn" data-a11y-reset>{{ t('a11y_reset') }}</button></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>{{ icon('sparkles') }} {{ t('ai_mode') }}</h2>
+    {% if ai.is_demo %}
+      <div class="mode-explain demo"><p>{{ t('settings_demo_d') }}</p></div>
+      <p class="hint">{{ icon('key', size=16) }} {{ t('settings_live_how') }}</p>
+      <pre class="code">AI_MODE=auto
+AI_PROVIDER=openai      # openai | gemini | anthropic | deepseek | openrouter | compatible
+AI_API_KEY=your-key
+AI_MODEL=gpt-4o-mini</pre>
+    {% else %}
+      <div class="mode-explain live"><span class="mode-badge live"><span class="dot"></span>LIVE AI</span><p>{{ t('settings_live_d', model=ai.provider ~ ' · ' ~ ai.model) }}</p></div>
+      {% if session.role in ('admin', 'teacher') %}
+      <div class="btn-row mt"><button type="button" class="btn btn-soft btn-sm" data-ai-test="{{ url_for('admin.ai_test') }}">{{ icon('bolt', size=16) }} {{ t('ai_test_btn') }}</button></div>
+      <div id="ai-test-out" class="extract-status" role="status" aria-live="polite"></div>
+      {% endif %}
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>{{ icon('info') }} {{ t('keyboard') }}</h2>
+    <ul class="kbd-list">
+      <li><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> — {{ t('kbd_tab') }}</li>
+      <li><kbd>Enter</kbd> / <kbd>Space</kbd> — {{ t('kbd_enter') }}</li>
+      <li><kbd>Esc</kbd> — {{ t('kbd_esc') }}</li>
+      <li><kbd>Alt</kbd>+<kbd>A</kbd> — {{ t('kbd_a11y') }}</li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

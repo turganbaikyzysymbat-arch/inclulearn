@@ -1,0 +1,25 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty with context %}
+{% block title %}{{ t('my_quizzes') }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('quizzes.generator') }}">{{ t('nav_quiz') }}</a> / {{ t('my_quizzes') }}{% endblock %}
+{% block content %}
+{% call page_head(t('my_quizzes'), t('my_quizzes_sub'), 'quiz') %}
+  <a class="btn btn-primary" href="{{ url_for('quizzes.generator') }}">{{ icon('sparkles', size=18) }} {{ t('generate_quiz') }}</a>
+{% endcall %}
+<div class="mat-grid">
+  {% for q in quizzes %}
+    <a class="mat-card" href="{{ url_for('quizzes.detail', qid=q.id) }}">
+      <span class="mat-type t-quiz">QUIZ</span>
+      <b>{{ q.title }}</b>
+      <small>{{ t('subj_' ~ q.subject) if q.subject else '—' }}{% if q.grade %} · {{ q.grade }} {{ t('grade_short') }}{% endif %} · {{ t(q.difficulty or 'medium') }}</small>
+      <span class="mat-foot">
+        <span class="pill pill-muted">{{ q.n }} {{ t('questions_lc') }}</span>
+        <span class="pill pill-info">{{ q.n_att }} {{ t('attempts_lc') }}</span>
+        {% if q.avg is not none %}<span class="pill pill-ok">⌀ {{ q.avg|round|int }}%</span>{% endif %}
+      </span>
+    </a>
+  {% else %}
+    {% call empty(t('no_quizzes'), t('no_quizzes_d'), 'quiz') %}<a class="btn btn-primary btn-sm" href="{{ url_for('quizzes.generator') }}">{{ t('generate_quiz') }}</a>{% endcall %}
+  {% endfor %}
+</div>
+{% endblock %}

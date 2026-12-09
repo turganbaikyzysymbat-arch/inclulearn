@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0E3B2C">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}IncluLearn AI{% endblock %} · IncluLearn AI</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/logo.svg') }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ version }}">
+  <script>
+    /* Apply saved accessibility preferences before first paint */
+    (function(){try{var s=JSON.parse(localStorage.getItem('il-a11y')||'{}');var h=document.documentElement;
+      if(s.fs)h.style.setProperty('--fs-scale',s.fs);if(s.hc)h.classList.add('hc');if(s.rm)h.classList.add('rm');
+      if(s.dys)h.classList.add('dys');if(s.ls)h.classList.add('ls');}catch(e){}
+      if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('rm-sys');})();
+  </script>
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip-link" href="#main">{{ t('skip_to_content') }}</a>
+{% block body %}{% endblock %}
+
+{# ---------- Accessibility panel (available on every page) ---------- #}
+<div class="a11y-panel" id="a11y-panel" role="dialog" aria-modal="false" aria-labelledby="a11y-title" hidden>
+  <div class="a11y-head">
+    <h2 id="a11y-title">{{ icon('accessibility') }} {{ t('a11y_title') }}</h2>
+    <button class="icon-btn" type="button" data-a11y-close aria-label="{{ t('close') }}">{{ icon('x') }}</button>
+  </div>
+  <div class="a11y-row">
+    <span id="fs-label">{{ t('a11y_font') }}</span>
+    <div class="seg" role="group" aria-labelledby="fs-label">
+      <button type="button" data-fs="-1" aria-label="{{ t('a11y_smaller') }}">A−</button>
+      <output id="fs-out" aria-live="polite">100%</output>
+      <button type="button" data-fs="1" aria-label="{{ t('a11y_bigger') }}">A+</button>
+    </div>
+  </div>
+  <label class="switch-row"><span>{{ icon('contrast') }} {{ t('a11y_contrast') }}</span><input type="checkbox" data-a11y="hc"><i></i></label>
+  <label class="switch-row"><span>{{ icon('pause') }} {{ t('a11y_motion') }}</span><input type="checkbox" data-a11y="rm"><i></i></label>
+  <label class="switch-row"><span>{{ icon('text') }} {{ t('a11y_dyslexia') }}</span><input type="checkbox" data-a11y="dys"><i></i></label>
+  <label class="switch-row"><span>{{ icon('list') }} {{ t('a11y_spacing') }}</span><input type="checkbox" data-a11y="ls"><i></i></label>
+  <div class="a11y-tts">
+    <button type="button" class="btn btn-soft btn-sm" data-tts-page>{{ icon('volume') }} {{ t('a11y_read_page') }}</button>
+    <button type="button" class="btn btn-ghost btn-sm" data-tts-stop>{{ icon('stop') }} {{ t('stop') }}</button>
+  </div>
+  <button type="button" class="link-btn" data-a11y-reset>{{ icon('refresh', size=16) }} {{ t('a11y_reset') }}</button>
+  <p class="hint">{{ t('a11y_hint') }}</p>
+</div>
+
+<div class="toast-stack" id="toasts" aria-live="polite" aria-atomic="false"></div>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}<script type="application/json" id="flash-data">{{ messages|tojson }}</script>{% endif %}
+{% endwith %}
+
+<script>
+  window.IL = {
+    csrf: document.querySelector('meta[name=csrf-token]').content,
+    lang: "{{ lang }}",
+    mode: "{{ ai.mode }}",
+    i18n: {{ {
+      'copied': t('toast_copied'), 'error': t('toast_error'), 'loading': t('loading'), 'saved': t('toast_saved'),
+      'tts_unavailable': t('tts_unavailable'), 'selected': t('selected_n'), 'confirm': t('confirm_action'),
+      'network': t('err_network'), 'use_demo': t('use_demo_instead'), 'no_kk_voice': t('no_kk_voice'), 'close': t('close'), 'success': t('success'), 'warning': t('warning')
+    }|tojson }}
+  };
+</script>
+<script src="{{ url_for('static', filename='js/app.js') }}?v={{ version }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

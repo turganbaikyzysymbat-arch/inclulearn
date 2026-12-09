@@ -1,0 +1,25 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head with context %}
+{% block title %}{{ t('upload_material') }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('materials.index') }}">{{ t('nav_materials') }}</a> / {{ t('upload_material') }}{% endblock %}
+{% block content %}
+{% call page_head(t('upload_material'), t('upload_sub'), 'upload') %}{% endcall %}
+<form method="post" enctype="multipart/form-data" class="card form narrow">
+  {{ csrf_field() }}
+  <label class="dropzone" data-dropzone>
+    <input type="file" name="file" required accept=".pdf,.docx,.txt,.pptx" data-file-input>
+    <span class="dz-ic">{{ icon('upload', size=30) }}</span>
+    <b data-file-name>{{ t('drop_file') }}</b>
+    <small>PDF · DOCX · TXT · PPTX — {{ t('max_size', n=12) }}</small>
+  </label>
+  <label class="field"><span>{{ t('title') }} *</span><input name="title" required maxlength="120"></label>
+  <div class="row3">
+    <label class="field"><span>{{ t('subject') }}</span><select name="subject">{% for s in subjects %}<option value="{{ t('subj_' ~ s) }}">{{ t('subj_' ~ s) }}</option>{% endfor %}</select></label>
+    <label class="field"><span>{{ t('grade') }}</span><select name="grade"><option value="">—</option>{% for g in range(1,12) %}<option>{{ g }}</option>{% endfor %}</select></label>
+    <label class="field"><span>{{ t('topic') }}</span><input name="topic" maxlength="120"></label>
+  </div>
+  <label class="field"><span>{{ t('description') }}</span><textarea name="description" rows="3" maxlength="500"></textarea></label>
+  <p class="hint">{{ icon('shield', size=16) }} {{ t('upload_privacy') }}</p>
+  <div class="form-foot"><a class="btn btn-ghost" href="{{ url_for('materials.index') }}">{{ t('cancel') }}</a><button class="btn btn-primary" type="submit">{{ icon('upload', size=18) }} {{ t('upload') }}</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "public_base.html" %}
+{% block title %}{{ t('tagline') }}{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-text">
+    <span class="eyebrow-chip">{{ icon('sparkles', size=16) }} {{ t('hero_chip') }}</span>
+    <h1>{{ t('hero_title_1') }} <span class="grad-text">{{ t('hero_title_2') }}</span></h1>
+    <p class="lead">{{ t('hero_lead') }}</p>
+    <p class="kk-line" lang="kk">Әр оқушыға қолжетімді білім.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary btn-lg" href="{{ url_for('auth.login') }}">{{ icon('play', size=18) }} {{ t('hero_try') }}</a>
+      <a class="btn btn-ghost btn-lg" href="{{ url_for('auth.register') }}">{{ t('register') }} {{ icon('arrow-right', size=18) }}</a>
+    </div>
+    <ul class="hero-points">
+      <li>{{ icon('check', size=16) }} {{ t('hero_pt_1') }}</li>
+      <li>{{ icon('check', size=16) }} {{ t('hero_pt_2') }}</li>
+      <li>{{ icon('check', size=16) }} {{ t('hero_pt_3') }}</li>
+    </ul>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <div class="ha-card ha-orig">
+      <small>{{ t('original_material') }}</small>
+      <p>An algorithm is a sequence of instructions used to solve a problem. Each instruction must be precise and unambiguous…</p>
+    </div>
+    <div class="ha-arrow">{{ icon('wand', size=22) }}</div>
+    <div class="ha-card ha-adapt">
+      <small>{{ t('adapted_material') }}</small>
+      <p>An <mark>algorithm</mark> is a set of simple steps. These steps help us solve a problem.</p>
+      <div class="ha-flow"><span>PROBLEM</span>→<span>STEPS</span>→<span>RESULT</span></div>
+      <div class="ha-tags"><span>{{ t('opt_simplified') }}</span><span>{{ t('opt_visual') }}</span><span>{{ t('opt_steps') }}</span></div>
+    </div>
+    <div class="ha-bubble">{{ icon('chat', size=18) }} <span>Ayla: {{ t('hero_bubble') }}</span></div>
+  </div>
+</section>
+
+<section class="pillars" aria-label="{{ t('pillars_label') }}">
+  <article class="pillar p-teach"><span class="pl-ic">{{ icon('grad', size=26) }}</span><h2>TEACH</h2><p>{{ t('pillar_teach') }}</p></article>
+  <article class="pillar p-learn"><span class="pl-ic">{{ icon('book', size=26) }}</span><h2>LEARN</h2><p>{{ t('pillar_learn') }}</p></article>
+  <article class="pillar p-ayla"><span class="pl-ic">{{ icon('chat', size=26) }}</span><h2>AYLA AI</h2><p>{{ t('pillar_ayla') }}</p></article>
+</section>
+
+<section class="features">
+  <div class="section-intro">
+    <span class="eyebrow">{{ t('features_eyebrow') }}</span>
+    <h2>{{ t('features_title') }}</h2>
+  </div>
+  <div class="feature-grid">
+    {% for ic, k in [('wand','studio'),('quiz','quiz'),('class','classes'),('chart','analytics'),('accessibility','a11y')] %}
+    <article class="feature {{ 'feature-star' if k == 'studio' }}">
+      <span class="f-ic">{{ icon(ic, size=24) }}</span>
+      <h3>{{ t('feat_' ~ k ~ '_t') }}</h3>
+      <p>{{ t('feat_' ~ k ~ '_d') }}</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="how">
+  <h2>{{ t('how_title') }}</h2>
+  <ol class="how-steps">
+    {% for i in range(1,5) %}<li><span class="how-n">{{ i }}</span><div><h3>{{ t('how_' ~ i ~ '_t') }}</h3><p>{{ t('how_' ~ i ~ '_d') }}</p></div></li>{% endfor %}
+  </ol>
+</section>
+
+{% endblock %}

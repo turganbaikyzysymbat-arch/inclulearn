@@ -1,0 +1,61 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head with context %}
+{% block title %}{{ t('nav_quiz') }}{% endblock %}
+{% block crumbs %}{{ t('nav_quiz') }}{% endblock %}
+{% block content %}
+{% call page_head(t('nav_quiz'), t('quiz_sub'), 'quiz', 'AI QUIZ GENERATOR') %}
+  <a class="btn btn-ghost" href="{{ url_for('quizzes.index') }}">{{ icon('folder', size=18) }} {{ t('my_quizzes') }}</a>
+{% endcall %}
+
+
+<div class="gen-grid">
+  <form class="card form gen-form" id="quiz-form">
+    <h2>{{ icon('settings') }} {{ t('settings') }}</h2>
+    <label class="field"><span>{{ t('subject') }} *</span><select id="qz-subject" required>
+      {% for k in ['math','informatics','biology','history','geography','physics','english'] %}<option value="{{ k }}">{{ t('subj_' ~ k) }}</option>{% endfor %}</select></label>
+    <div class="row2">
+      <label class="field"><span>{{ t('grade') }}</span><select id="qz-grade">{% for g in range(1,12) %}<option value="{{ g }}" {{ 'selected' if g == 7 }}>{{ g }}</option>{% endfor %}</select></label>
+      <label class="field"><span>{{ t('difficulty') }}</span><select id="qz-diff"><option value="easy">{{ t('easy') }}</option><option value="medium" selected>{{ t('medium') }}</option><option value="hard">{{ t('hard') }}</option></select></label>
+    </div>
+    <label class="field"><span>{{ t('topic') }}</span><input id="qz-topic" maxlength="120" placeholder="{{ t('quiz_topic_ph') }}"></label>
+    <div class="row2">
+      <label class="field"><span>{{ t('n_questions') }}</span><input id="qz-count" type="number" min="1" max="15" value="5"></label>
+      <label class="field"><span>{{ t('question_type') }}</span><select id="qz-type">
+        <option value="mixed">{{ t('qt_mixed') }}</option><option value="mc">{{ t('qt_mc') }}</option><option value="tf">{{ t('qt_tf') }}</option><option value="short">{{ t('qt_short') }}</option></select></label>
+    </div>
+    <button class="btn btn-hero btn-block" type="submit" id="qz-go">{{ icon('sparkles', size=20) }} {{ t('generate_quiz') }}</button>
+  </form>
+
+  <section class="card gen-preview" aria-live="polite">
+    <div class="banner banner-error" id="qz-error" role="alert" hidden></div>
+    <div id="qz-empty" class="empty">
+      <span class="empty-ic">{{ icon('quiz', size=30) }}</span><h3>{{ t('quiz_preview_empty') }}</h3><p>{{ t('quiz_preview_empty_d') }}</p>
+    </div>
+    <div id="qz-loading" class="studio-loading inline" hidden><div class="loader-orb"><span></span><span></span><span></span></div><b>{{ t('loading') }}</b></div>
+    <div id="qz-result" hidden>
+      <div class="card-head">
+        <div><label class="sr-only" for="qz-title">{{ t('title') }}</label><input id="qz-title" class="title-input" maxlength="120"></div>
+        <span class="pill" id="qz-method"></span>
+      </div>
+      <div class="banner banner-info" id="qz-match" hidden></div>
+      <ol class="q-list" id="qz-list"></ol>
+      <div class="form-foot">
+        <span class="hint" id="qz-count-lbl"></span>
+        <button class="btn btn-primary" type="button" id="qz-save">{{ icon('save', size=18) }} {{ t('save_quiz') }}</button>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+window.QZ_T = {{ {
+  'question': t('question'), 'answer': t('answer'), 'explanation': t('explanation'), 'delete': t('delete'),
+  'qt_mc': t('qt_mc'), 'qt_tf': t('qt_tf'), 'qt_short': t('qt_short'), 'true': t('true'), 'false': t('false'),
+  'method_predefined': t('quiz_method_demo'), 'method_live_ai': 'LIVE AI', 'fewer': t('quiz_fewer'),
+  'nomatch_topic': t('quiz_nomatch_topic'), 'nomatch_subject': t('quiz_nomatch_subject'), 'n_q': t('n_questions_lbl'),
+  'options_hint': t('options_hint'), 'accepted_hint': t('accepted_hint'), 'empty': t('err_quiz_empty')
+}|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/generators.js') }}?v={{ version }}"></script>
+{% endblock %}

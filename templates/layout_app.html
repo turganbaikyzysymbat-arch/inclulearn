@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import mode_badge, lang_switch with context %}
+{% block body_class %}app{% endblock %}
+{% block body %}
+{% set ep = request.endpoint or '' %}
+{% set role = session.role %}
+{% if role == 'teacher' %}
+  {% set nav = [
+    ('main.dashboard', 'dashboard', 'nav_dashboard', ['main.dashboard']),
+    ('classes.index', 'class', 'nav_classes', ['classes.']),
+    ('materials.index', 'folder', 'nav_materials', ['materials.']),
+    ('studio.index', 'wand', 'nav_studio', ['studio.']),
+    ('quizzes.generator', 'quiz', 'nav_quiz', ['quizzes.']),
+    ('assignments.index', 'clipboard', 'nav_assignments', ['assignments.index','assignments.new','assignments.detail']),
+    ('assignments.assessment', 'check-circle', 'nav_assessment', ['assignments.assessment']),
+    ('analytics.index', 'chart', 'nav_analytics', ['analytics.']),
+    ('ayla.index', 'chat', 'nav_ayla', ['ayla.']),
+  ] %}
+{% elif role == 'student' %}
+  {% set nav = [
+    ('main.dashboard', 'dashboard', 'nav_dashboard', ['main.dashboard']),
+    ('classes.index', 'class', 'nav_my_classes', ['classes.']),
+    ('assignments.index', 'clipboard', 'nav_my_tasks', ['assignments.index','assignments.detail','assignments.take_quiz','assignments.quiz_result','materials.detail']),
+    ('assignments.grades', 'star', 'nav_grades', ['assignments.grades']),
+    ('analytics.index', 'chart', 'nav_progress', ['analytics.']),
+    ('ayla.index', 'chat', 'nav_ayla', ['ayla.']),
+  ] %}
+{% else %}
+  {% set nav = [
+    ('admin.index', 'dashboard', 'nav_dashboard', ['admin.index']),
+    ('admin.users', 'users', 'nav_users', ['admin.users']),
+    ('admin.classes', 'class', 'all_classes', ['admin.classes']),
+    ('admin.feedback', 'message', 'nav_feedback', ['admin.feedback']),
+    ('analytics.index', 'chart', 'nav_analytics', ['analytics.']),
+    ('ayla.index', 'chat', 'nav_ayla', ['ayla.']),
+  ] %}
+{% endif %}
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="{{ t('nav_main') }}">
+    <a class="brand" href="{{ url_for('main.dashboard') }}">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="36" height="36">
+      <span><b>IncluLearn</b> <em>AI</em><small>{{ t('tagline') }}</small></span>
+    </a>
+    <div class="role-pill role-{{ role }}">{{ icon({'teacher':'grad','student':'book','admin':'shield'}[role] or 'user', size=16) }} {{ t('role_' ~ role) }}</div>
+    <nav class="side-nav">
+      {% for endpoint, ic, label, prefixes in nav %}
+        {% set active = namespace(v=false) %}
+        {% for p in prefixes %}{% if ep == p or (p.endswith('.') and ep.startswith(p)) %}{% set active.v = true %}{% endif %}{% endfor %}
+        <a href="{{ url_for(endpoint) }}" class="{{ 'active' if active.v }}" {% if active.v %}aria-current="page"{% endif %}>
+          {{ icon(ic) }}<span>{{ t(label) }}</span>
+          {% if endpoint == 'studio.index' %}<span class="nav-tag">★</span>{% endif %}
+        </a>
+      {% endfor %}
+      <div class="nav-sep"></div>
+      <a href="{{ url_for('main.profile') }}" class="{{ 'active' if ep == 'main.profile' }}">{{ icon('user') }}<span>{{ t('nav_profile') }}</span></a>
+      <a href="{{ url_for('main.settings') }}" class="{{ 'active' if ep == 'main.settings' }}">{{ icon('settings') }}<span>{{ t('nav_settings') }}</span></a>
+    </nav>
+    <div class="side-foot">
+      <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf_field() }}
+        <button class="side-logout" type="submit">{{ icon('logout') }}<span>{{ t('logout') }}</span></button>
+      </form>
+    </div>
+  </aside>
+  <div class="sidebar-scrim" data-sidebar-close></div>
+
+  <div class="main-col">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" type="button" data-sidebar-toggle aria-label="{{ t('menu') }}" aria-controls="sidebar" aria-expanded="false">{{ icon('menu') }}</button>
+      <div class="top-title">{% block crumbs %}{% endblock %}</div>
+      <div class="top-actions">
+        {{ mode_badge(ai) }}
+        {{ lang_switch(lang, LANGUAGES) }}
+        <button class="icon-btn" type="button" data-a11y-open aria-label="{{ t('a11y_title') }}" title="{{ t('a11y_title') }}">{{ icon('accessibility') }}</button>
+        <a class="user-chip" href="{{ url_for('main.profile') }}">
+          <span class="avatar" aria-hidden="true">{{ (session.name or '?')[:1]|upper }}</span>
+          <span class="user-name">{{ session.name }}</span>
+        </a>
+      </div>
+    </header>
+    <main id="main" class="content" tabindex="-1">
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="app-foot">
+      <span>IncluLearn AI {{ version }} · {{ t('tagline') }}</span>
+      <span class="kk-tag">Әр оқушыға қолжетімді білім.</span>
+    </footer>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+# Render Blueprint — New → Blueprint → choose this repo.
+# Only AI_API_KEY must be typed in by hand (it is never stored in Git).
+services:
+  - type: web
+    name: inclulearn-ai
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: waitress-serve --host=0.0.0.0 --port=$PORT --threads=8 app:app
+    healthCheckPath: /login
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: DEFAULT_LANGUAGE
+        value: kk
+      - key: AI_MODE
+        value: auto
+      - key: AI_PROVIDER
+        value: anthropic
+      - key: AI_API_KEY
+        sync: false

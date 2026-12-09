@@ -1,0 +1,26 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty, bar with context %}
+{% block title %}{{ t('view_results') }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('quizzes.index') }}">{{ t('my_quizzes') }}</a> / <a href="{{ url_for('quizzes.detail', qid=q.id) }}">{{ q.title }}</a> / {{ t('view_results') }}{% endblock %}
+{% block content %}
+{% call page_head(t('view_results'), q.title, 'chart') %}{% endcall %}
+<div class="grid-2">
+  <section class="card">
+    <h2>{{ icon('users') }} {{ t('attempts') }} ({{ attempts|length }})</h2>
+    {% if attempts %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>{{ t('student') }}</th><th>{{ t('score') }}</th><th>%</th><th>{{ t('date') }}</th></tr></thead>
+      <tbody>{% for a in attempts %}<tr><td>{{ a.name }}</td><td>{{ a.score }} / {{ a.total }}</td>
+        <td><span class="pill {{ 'pill-ok' if a.percent >= 70 else ('pill-warn' if a.percent >= 50 else 'pill-danger') }}">{{ a.percent|round|int }}%</span></td><td>{{ a.created_at[:16] }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}{% call empty(t('no_attempts'), t('no_attempts_d'), 'chart') %}{% endcall %}{% endif %}
+  </section>
+  <section class="card">
+    <h2>{{ icon('quiz') }} {{ t('per_question') }}</h2>
+    {% for r in per_q %}
+      <div class="pq-row"><span class="q-num sm">{{ loop.index }}</span><span class="ri-main"><b>{{ r.q.question }}</b>
+        {% if r.pct is not none %}{{ bar(r.pct, 100, 'green' if r.pct >= 70 else 'amber', t('correct')) }}<small>{{ r.right }} / {{ r.total }} {{ t('correct_lc') }} · {{ r.pct }}%</small>{% else %}<small class="muted">—</small>{% endif %}</span></div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

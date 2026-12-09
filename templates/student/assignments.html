@@ -1,0 +1,28 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty, kind_pill, status_pill with context %}
+{% block title %}{{ t('nav_my_tasks') }}{% endblock %}
+{% block crumbs %}{{ t('nav_my_tasks') }}{% endblock %}
+{% block content %}
+{% call page_head(t('nav_my_tasks'), t('my_tasks_sub'), 'clipboard') %}{% endcall %}
+{% set active = tasks|rejectattr('sub_id')|list %}
+{% set done = tasks|selectattr('sub_id')|list %}
+<div class="toolbar"><div class="tabs" role="tablist">
+  <a role="tab" class="tab {{ 'on' if tab == 'active' }}" aria-selected="{{ 'true' if tab == 'active' else 'false' }}" href="?tab=active">{{ t('tab_active') }} <span class="count-badge soft">{{ active|length }}</span></a>
+  <a role="tab" class="tab {{ 'on' if tab == 'done' }}" aria-selected="{{ 'true' if tab == 'done' else 'false' }}" href="?tab=done">{{ t('tab_done') }} <span class="count-badge soft">{{ done|length }}</span></a>
+</div></div>
+<div class="task-list">
+  {% for a in (active if tab == 'active' else done) %}
+    <a class="task-card big" href="{{ url_for('assignments.detail', aid=a.id) }}">
+      <span class="tc-ic k-{{ a.kind }}">{{ icon({'material':'book','quiz':'quiz','homework':'edit'}.get(a.kind,'clipboard'), size=22) }}</span>
+      <span class="ri-main"><b>{{ a.title }}</b>
+        <small>{{ a.class_title }} · {{ a.teacher_name }}{% if a.due_date %} · {{ t('due') }} {{ a.due_date }}{% endif %}</small>
+        <span class="chips">{{ kind_pill(a.kind) }}{% if a.sub_id %}{{ status_pill(a.sub_status) }}{% elif a.due_date and a.due_date < today %}<span class="pill pill-danger">{{ t('overdue') }}</span>{% endif %}
+          {% if a.teacher_score is not none %}<span class="score-chip">{{ a.teacher_score|round(1) }} / {{ a.max_score or 100 }}</span>{% endif %}</span></span>
+      <span class="btn btn-soft btn-sm">{{ t('open') if a.sub_id else t('start') }}</span>
+    </a>
+  {% else %}
+    {% if tab == 'active' %}{% call empty(t('all_done'), t('all_done_d'), 'trophy') %}{% endcall %}
+    {% else %}{% call empty(t('nothing_done'), t('nothing_done_d'), 'clipboard') %}{% endcall %}{% endif %}
+  {% endfor %}
+</div>
+{% endblock %}

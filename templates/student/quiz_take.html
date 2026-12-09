@@ -1,0 +1,29 @@
+{% extends "layout_app.html" %}
+{% block title %}{{ quiz.title }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('assignments.index') }}">{{ t('nav_my_tasks') }}</a> / {{ quiz.title }}{% endblock %}
+{% block content %}
+<section class="quiz-head card">
+  <div><span class="eyebrow">{{ icon('quiz', size=16) }} QUIZ</span><h1>{{ quiz.title }}</h1>
+    <p class="muted">{{ questions|length }} {{ t('questions_lc') }} · {{ t('quiz_take_hint') }}</p></div>
+  <div class="quiz-progress"><span id="qp-text">0 / {{ questions|length }}</span><div class="bar"><span class="bar-fill tone-cyan" id="qp-bar" style="--w:0%"></span></div></div>
+</section>
+<form method="post" class="quiz-form" id="quiz-take">
+  {{ csrf_field() }}
+  {% for q in questions %}
+    <fieldset class="card take-q">
+      <legend><span class="q-num">{{ loop.index }}</span> {{ q.question }}
+        <button type="button" class="icon-btn sm" data-tts-text="{{ q.question }}" aria-label="{{ t('listen') }}">{{ icon('volume', size=16) }}</button></legend>
+      {% if q.qtype == 'mc' %}
+        <div class="choice-list">{% for o in options_of(q) %}
+          <label class="choice"><input type="radio" name="q{{ q.id }}" value="{{ o }}"><span>{{ o }}</span></label>{% endfor %}</div>
+      {% elif q.qtype == 'tf' %}
+        <div class="choice-list two"><label class="choice"><input type="radio" name="q{{ q.id }}" value="true"><span>{{ icon('check', size=16) }} {{ t('true') }}</span></label>
+          <label class="choice"><input type="radio" name="q{{ q.id }}" value="false"><span>{{ icon('x', size=16) }} {{ t('false') }}</span></label></div>
+      {% else %}
+        <label class="field"><span class="sr-only">{{ t('answer') }}</span><input name="q{{ q.id }}" maxlength="300" placeholder="{{ t('your_answer') }}" autocomplete="off"></label>
+      {% endif %}
+    </fieldset>
+  {% endfor %}
+  <div class="form-foot sticky-foot"><span class="hint">{{ t('quiz_submit_hint') }}</span><button class="btn btn-hero" type="submit">{{ icon('send', size=18) }} {{ t('submit_quiz') }}</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty, status_pill, confirm_button with context %}
+{% block title %}{{ t('nav_feedback') }}{% endblock %}
+{% block crumbs %}{{ t('nav_feedback') }}{% endblock %}
+{% block content %}
+{% call page_head(t('nav_feedback'), t('feedback_sub'), 'message') %}{% endcall %}
+<div class="toolbar"><div class="tabs">{% for s in ['', 'new', 'resolved'] %}<a class="tab {{ 'on' if status == s }}" href="{{ url_for('admin.feedback', status=s) }}">{{ t('st_' ~ s) if s else t('all') }}</a>{% endfor %}</div></div>
+<div class="fb-list">
+  {% for f in items %}
+    <article class="card fb-card">
+      <header><span class="pill pill-kind">{{ t('fb_' ~ f.category) if t('fb_' ~ f.category) != 'fb_' ~ f.category else f.category }}</span>{{ status_pill(f.status or 'new') }}
+        <b>{{ f.name or t('anonymous') }}</b>{% if f.email %} <small class="muted">{{ f.email }}</small>{% endif %}<small class="muted right">{{ (f.created_at or '')[:16] }}</small></header>
+      <p class="pre-wrap">{{ f.message }}</p>
+      <footer class="btn-row">
+        <form method="post" action="{{ url_for('admin.feedback_status', fid=f.id) }}" class="inline">{{ csrf_field() }}
+          <input type="hidden" name="status" value="{{ 'new' if f.status == 'resolved' else 'resolved' }}">
+          <button class="btn btn-soft btn-sm" type="submit">{{ icon('check', size=16) }} {{ t('mark_new') if f.status == 'resolved' else t('mark_resolved') }}</button></form>
+        {{ confirm_button(url_for('admin.feedback_delete', fid=f.id), t('delete'), t('confirm_delete'), 'btn btn-ghost btn-sm') }}
+      </footer>
+    </article>
+  {% else %}
+    {% call empty(t('no_feedback'), t('no_feedback_d'), 'message') %}{% endcall %}
+  {% endfor %}
+</div>
+{% endblock %}

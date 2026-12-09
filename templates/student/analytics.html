@@ -1,0 +1,40 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty, bar, stat, demo_data_banner with context %}
+{% block title %}{{ t('nav_progress') }}{% endblock %}
+{% block crumbs %}{{ t('nav_progress') }}{% endblock %}
+{% block content %}
+{% call page_head(t('nav_progress'), t('progress_sub'), 'chart') %}{% endcall %}
+{% if is_demo %}{{ demo_data_banner() }}{% endif %}
+<section class="stats">
+  {{ stat(t('completion'), p.completion ~ '%', 'target', 'purple') }}
+  {{ stat(t('st_avg_score'), (p.avg ~ '%') if p.avg is not none else '—', 'chart', 'cyan') }}
+  {{ stat(t('day_streak'), p.streak, 'flame', 'amber') }}
+  {{ stat(t('st_points'), p.points, 'star', 'green') }}
+</section>
+<div class="grid-2">
+  <section class="card">
+    <h2>{{ icon('chart') }} {{ t('scores_over_time') }}</h2>
+    {% if timeline %}
+      {% set n = timeline|length %}
+      {% set w = 560 %}{% set h = 200 %}
+      <svg class="linechart" viewBox="0 0 {{ w }} {{ h + 30 }}" role="img" aria-label="{{ t('scores_over_time') }}">
+        {% for y in [0,50,100] %}<line x1="30" x2="{{ w }}" y1="{{ h - y*h/100 + 10 }}" y2="{{ h - y*h/100 + 10 }}" class="grid"/><text x="0" y="{{ h - y*h/100 + 14 }}" class="ax">{{ y }}</text>{% endfor %}
+        {% set pts = [] %}
+        {% for p_ in timeline %}{% set x = 40 + (loop.index0 * ((w - 60) / ([n - 1, 1]|max))) %}{% set y = h - p_.v*h/100 + 10 %}{% set _ = pts.append(x|round(1) ~ ',' ~ y|round(1)) %}{% endfor %}
+        <polyline points="{{ pts|join(' ') }}" class="line"/>
+        {% for p_ in timeline %}{% set x = 40 + (loop.index0 * ((w - 60) / ([n - 1, 1]|max))) %}{% set y = h - p_.v*h/100 + 10 %}
+          <circle cx="{{ x|round(1) }}" cy="{{ y|round(1) }}" r="5" class="pt"><title>{{ p_.d }} · {{ p_.v|round|int }}%</title></circle>
+          <text x="{{ x|round(1) }}" y="{{ h + 28 }}" class="ax mid">{{ p_.d[5:] }}</text>{% endfor %}
+      </svg>
+    {% else %}{% call empty(t('no_data_yet'), t('no_scores_d'), 'chart') %}{% endcall %}{% endif %}
+  </section>
+  <section class="card">
+    <h2>{{ icon('check-circle') }} {{ t('completed_activities') }}</h2>
+    {% for k, v in by_kind.items() %}
+      <div class="mini-row"><span class="pill pill-kind">{{ t('kind_' ~ k) }}</span>{{ bar(v[0], v[1] or 1, 'cyan', t('completion')) }}<b>{{ v[0] }} / {{ v[1] }}</b></div>
+    {% else %}<p class="muted">{{ t('no_assignments') }}</p>{% endfor %}
+    <h3 class="mt">{{ icon('trophy', size=18) }} {{ t('badges') }}</h3>
+    <div class="badges small">{% for key, ic, earned in p.badges %}<div class="badge-item {{ 'earned' if earned else 'locked' }}" title="{{ t('badge_' ~ key ~ '_d') }}"><span class="b-ic">{{ icon(ic, size=20) }}</span><b>{{ t('badge_' ~ key) }}</b></div>{% endfor %}</div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "layout_app.html" %}
+{% block title %}{{ t('quiz_result') }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('assignments.index') }}">{{ t('nav_my_tasks') }}</a> / {{ quiz.title }}{% endblock %}
+{% block content %}
+{% set pct = attempt.percent|round|int %}
+<section class="result-hero {{ 'great' if pct >= 80 else ('ok' if pct >= 50 else 'low') }}">
+  <div class="ring big" style="--p: {{ pct }}"><span><b>{{ pct }}%</b><small>{{ attempt.score }} / {{ attempt.total }}</small></span></div>
+  <div>
+    <h1>{% if pct >= 80 %}{{ t('quiz_great') }}{% elif pct >= 50 %}{{ t('quiz_good') }}{% else %}{{ t('quiz_keep') }}{% endif %}</h1>
+    <p>{{ t('quiz_result_d') }}</p>
+    <div class="btn-row"><a class="btn btn-white" href="{{ url_for('assignments.take_quiz', aid=a.id) }}">{{ icon('refresh', size=18) }} {{ t('try_again') }}</a>
+      <a class="btn btn-glass" href="{{ url_for('assignments.index') }}">{{ t('nav_my_tasks') }}</a></div>
+  </div>
+</section>
+<ol class="review-list">
+  {% for r in rows %}
+    <li class="card rv {{ 'rv-ok' if r.ok else 'rv-bad' }}">
+      <div class="rv-head"><span class="rv-ic">{{ icon('check' if r.ok else 'x', size=18) }}</span><b>{{ r.q.question }}</b></div>
+      <p><span class="muted">{{ t('your_answer') }}:</span> <b>{{ (t(r.given) if r.q.qtype == 'tf' and r.given else r.given) or '—' }}</b>
+        {% if not r.ok %} · <span class="muted">{{ t('correct_answer') }}:</span> <b>{{ t(r.q.answer) if r.q.qtype == 'tf' else r.q.answer.split('|')[0] }}</b>{% endif %}</p>
+      {% if r.q.explanation %}<p class="rv-exp">{{ icon('lightbulb', size=16) }} {{ r.q.explanation }}</p>{% endif %}
+    </li>
+  {% endfor %}
+</ol>
+{% endblock %}

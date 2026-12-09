@@ -1,0 +1,75 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty, bar, demo_data_banner, kind_pill with context %}
+{% block title %}{{ t('nav_analytics') }}{% endblock %}
+{% block crumbs %}{{ t('nav_analytics') }}{% endblock %}
+{% block content %}
+{% call page_head(t('nav_analytics'), t('analytics_sub'), 'chart') %}
+  <form method="get" class="inline-form">
+    <label class="sr-only" for="an-cls">{{ t('class') }}</label>
+    <select id="an-cls" name="class" data-autosubmit><option value="">{{ t('all_classes') }}</option>{% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if cls == c.id }}>{{ c.name }}</option>{% endfor %}</select>
+  </form>
+{% endcall %}
+{% if has_demo %}{{ demo_data_banner() }}{% endif %}
+
+{% if not classes %}
+  {% call empty(t('no_data_yet'), t('no_data_teacher'), 'chart') %}<a class="btn btn-primary btn-sm" href="{{ url_for('classes.index') }}">{{ t('create_class') }}</a>{% endcall %}
+{% else %}
+<div class="grid-2">
+  <section class="card">
+    <h2>{{ icon('class') }} {{ t('class_stats') }}</h2>
+    {% for s in class_stats %}
+      <div class="cs-row">
+        <div class="cs-name"><b>{{ s.c.name }}</b><small>{{ s.students }} {{ t('students_lc') }} · {{ s.assignments }} {{ t('assignments_lc') }}</small></div>
+        <div class="cs-bars">
+          <div class="mini"><small>{{ t('completion') }}</small>{{ bar(s.completion, 100, 'cyan', t('completion')) }}<b>{{ s.completion }}%</b></div>
+          <div class="mini"><small>{{ t('st_avg_score') }}</small>{{ bar(s.avg or 0, 100, 'purple', t('st_avg_score')) }}<b>{{ (s.avg ~ '%') if s.avg is not none else '—' }}</b></div>
+        </div>
+      </div>
+    {% endfor %}
+  </section>
+  <section class="card">
+    <h2>{{ icon('calendar') }} {{ t('submissions_14d') }}</h2>
+    {% set mx = [per_day.values()|max, 1]|max %}
+    <div class="colchart" role="img" aria-label="{{ t('submissions_14d') }}">
+      {% for d, n in per_day.items() %}
+        <div class="col" title="{{ d }}: {{ n }}"><span class="col-v">{{ n if n else '' }}</span><span class="col-bar" style="--h: {{ (n * 100 / mx)|round|int }}%"></span><small>{{ d[8:10] }}</small></div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <h2>{{ icon('clipboard') }} {{ t('assignment_completion') }}</h2>
+  {% for a in assignment_stats %}
+    <div class="as-row">
+      {{ kind_pill(a.kind) }}
+      <a class="as-title" href="{{ url_for('assignments.detail', aid=a.id) }}">{{ a.title }}</a>
+      <small class="muted">{{ a.class_title }}</small>
+      <div class="as-bar">{{ bar(a.n_sub, a.n_exp or 1, 'green', t('completion')) }}<small>{{ a.n_sub }} / {{ a.n_exp }}</small></div>
+      <span class="as-avg">{{ (a.avg|round|int ~ '%') if a.avg is not none else '—' }}</span>
+    </div>
+  {% else %}<p class="muted">{{ t('no_assignments') }}</p>{% endfor %}
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>{{ icon('quiz') }} {{ t('quiz_results') }}</h2>
+    {% for q in quiz_stats %}
+      <div class="qs-row"><a href="{{ url_for('quizzes.results', qid=q.id) }}"><b>{{ q.title }}</b></a>
+        <div class="qs-nums"><span>⌀ <b>{{ q.avg|round|int }}%</b></span><span>↑ {{ q.best|round|int }}%</span><span>↓ {{ q.worst|round|int }}%</span><span>{{ q.n }} {{ t('attempts_lc') }}</span></div>
+        {{ bar(q.avg, 100, 'violet', t('st_avg_score')) }}</div>
+    {% else %}<p class="muted">{{ t('no_attempts') }}</p>{% endfor %}
+  </section>
+  <section class="card">
+    <h2>{{ icon('user') }} {{ t('individual_progress') }}</h2>
+    <div class="table-wrap"><table class="table compact">
+      <thead><tr><th>{{ t('student') }}</th><th>{{ t('class') }}</th><th>{{ t('progress') }}</th><th>⌀</th></tr></thead>
+      <tbody>{% for s in students %}<tr><td>{{ s.name }}</td><td><small>{{ s.class_title }}</small></td>
+        <td class="w-bar">{{ bar(s.done, s.total or 1, 'cyan', t('progress')) }}<small>{{ s.done }}/{{ s.total }}</small></td>
+        <td>{% if s.avg is not none %}<span class="pill {{ 'pill-ok' if s.avg >= 70 else ('pill-warn' if s.avg >= 50 else 'pill-danger') }}">{{ s.avg|round|int }}%</span>{% else %}—{% endif %}</td></tr>
+      {% else %}<tr><td colspan="4" class="muted">{{ t('no_students') }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

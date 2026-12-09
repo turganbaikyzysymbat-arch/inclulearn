@@ -1,0 +1,83 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty, kind_pill, bar, confirm_button with context %}
+{% block title %}{{ c.name }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('classes.index') }}">{{ t('nav_classes') }}</a> / {{ c.name }}{% endblock %}
+{% block content %}
+{% call page_head(c.name, (c.subject or '') ~ ((' · ' ~ c.grade ~ ' ' ~ t('grade_short')) if c.grade else ''), 'class', t('class_eyebrow')) %}
+  <button class="btn btn-ghost" type="button" data-open-modal="edit-class">{{ icon('edit', size=18) }} {{ t('edit') }}</button>
+  <a class="btn btn-primary" href="{{ url_for('assignments.new', **{'class': c.id}) }}">{{ icon('plus', size=18) }} {{ t('new_assignment') }}</a>
+{% endcall %}
+
+<div class="grid-3-1">
+  <section class="card">
+    <div class="card-head"><h2>{{ icon('users') }} {{ t('students') }} ({{ students|length }})</h2></div>
+    <form method="post" action="{{ url_for('classes.add_student', cid=c.id) }}" class="inline-form">
+      {{ csrf_field() }}
+      <label class="sr-only" for="add-email">{{ t('student_email') }}</label>
+      <input id="add-email" name="email" type="email" required placeholder="{{ t('student_email') }}">
+      <button class="btn btn-soft" type="submit">{{ icon('plus', size=16) }} {{ t('add_student') }}</button>
+    </form>
+    {% if students %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>{{ t('name') }}</th><th>{{ t('progress') }}</th><th>{{ t('st_avg_score') }}</th><th><span class="sr-only">{{ t('actions') }}</span></th></tr></thead>
+      <tbody>
+      {% for s in students %}
+        <tr>
+          <td><span class="avatar sm">{{ s.name[:1] }}</span> <b>{{ s.name }}</b><br><small class="muted">{{ s.email }}</small></td>
+          <td class="w-bar">{{ bar(s.done, n_assign or 1, 'cyan', t('progress')) }}<small>{{ s.done }} / {{ n_assign }}</small></td>
+          <td>{{ (s.avg|round|int ~ '%') if s.avg is not none else '—' }}</td>
+          <td>{{ confirm_button(url_for('classes.remove_student', cid=c.id, sid=s.id), t('remove'), t('confirm_remove_student'), 'btn btn-ghost btn-sm', 'x') }}</td>
+        </tr>
+      {% endfor %}
+      </tbody></table></div>
+    {% else %}
+      {% call empty(t('no_students'), t('no_students_d'), 'users') %}{% endcall %}
+    {% endif %}
+  </section>
+
+  <aside class="card join-card">
+    <h2>{{ icon('key') }} {{ t('join_code') }}</h2>
+    <div class="big-code" id="join-code">{{ c.join_code }}</div>
+    <button class="btn btn-soft btn-block" type="button" data-copy-target="join-code">{{ icon('copy', size=16) }} {{ t('copy') }}</button>
+    <p class="hint">{{ t('join_code_hint') }}</p>
+    <form method="post" action="{{ url_for('classes.regenerate', cid=c.id) }}" data-confirm="{{ t('confirm_new_code') }}">{{ csrf_field() }}
+      <button class="link-btn" type="submit">{{ icon('refresh', size=16) }} {{ t('new_code') }}</button></form>
+    {% if c.description %}<p class="desc">{{ c.description }}</p>{% endif %}
+  </aside>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>{{ icon('clipboard') }} {{ t('nav_assignments') }}</h2>
+    <div class="btn-row">
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('studio.index') }}">{{ icon('wand', size=16) }} {{ t('assign_material') }}</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('quizzes.generator') }}">{{ icon('quiz', size=16) }} {{ t('assign_quiz') }}</a>
+    </div></div>
+  {% for a in assignments %}
+    <a class="row-item" href="{{ url_for('assignments.detail', aid=a.id) }}">
+      {{ kind_pill(a.kind) }}
+      <span class="ri-main"><b>{{ a.title }}</b><small>{% if a.due_date %}{{ t('due') }} {{ a.due_date }} · {% endif %}{{ t('submitted_of', n=a.n_sub, total=(1 if a.student_id else students|length)) }}</small></span>
+      {{ icon('arrow-right', size=16) }}
+    </a>
+  {% else %}
+    {% call empty(t('no_assignments'), t('no_assignments_class'), 'clipboard') %}{% endcall %}
+  {% endfor %}
+</section>
+
+<div class="danger-zone">
+  {{ confirm_button(url_for('classes.delete', cid=c.id), t('delete_class'), t('confirm_delete_class')) }}
+</div>
+
+<dialog class="modal" id="edit-class" aria-labelledby="edit-class-title">
+  <form method="post" action="{{ url_for('classes.edit', cid=c.id) }}" class="form">
+    {{ csrf_field() }}
+    <div class="modal-head"><h2 id="edit-class-title">{{ t('edit_class') }}</h2><button class="icon-btn" type="button" data-close-modal aria-label="{{ t('close') }}">{{ icon('x') }}</button></div>
+    <label class="field"><span>{{ t('class_name') }} *</span><input name="name" required maxlength="80" value="{{ c.name }}"></label>
+    <div class="row2">
+      <label class="field"><span>{{ t('grade') }}</span><select name="grade"><option value="">—</option>{% for g in range(1,12) %}<option value="{{ g }}" {{ 'selected' if c.grade == g }}>{{ g }}</option>{% endfor %}</select></label>
+      <label class="field"><span>{{ t('subject') }}</span><input name="subject" maxlength="60" value="{{ c.subject or '' }}"></label>
+    </div>
+    <label class="field"><span>{{ t('description') }}</span><textarea name="description" rows="2" maxlength="300">{{ c.description or '' }}</textarea></label>
+    <div class="modal-foot"><button class="btn btn-ghost" type="button" data-close-modal>{{ t('cancel') }}</button><button class="btn btn-primary" type="submit">{{ t('save') }}</button></div>
+  </form>
+</dialog>
+{% endblock %}

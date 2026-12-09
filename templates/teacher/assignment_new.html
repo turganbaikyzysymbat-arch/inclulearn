@@ -1,0 +1,38 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty with context %}
+{% block title %}{{ t('new_assignment') }}{% endblock %}
+{% block crumbs %}<a href="{{ url_for('assignments.index') }}">{{ t('nav_assignments') }}</a> / {{ t('new_assignment') }}{% endblock %}
+{% block content %}
+{% call page_head(t('new_assignment'), t('new_assignment_sub'), 'plus') %}{% endcall %}
+{% if not classes %}
+  {% call empty(t('no_classes'), t('no_classes_assign'), 'class') %}<a class="btn btn-primary" href="{{ url_for('classes.index') }}">{{ t('create_class') }}</a>{% endcall %}
+{% else %}
+<form method="post" class="card form narrow" id="assign-new">
+  {{ csrf_field() }}
+  <fieldset class="kind-choice">
+    <legend>{{ t('assignment_type') }}</legend>
+    {% set pre_kind = 'material' if pre_material else ('quiz' if pre_quiz else 'homework') %}
+    {% for k, ic in [('material','book'),('quiz','quiz'),('homework','edit')] %}
+      <label><input type="radio" name="kind" value="{{ k }}" {{ 'checked' if k == pre_kind }}><span>{{ icon(ic) }} <b>{{ t('kind_' ~ k) }}</b><small>{{ t('kind_' ~ k ~ '_d') }}</small></span></label>
+    {% endfor %}
+  </fieldset>
+  <div class="row2">
+    <label class="field"><span>{{ t('class') }} *</span><select name="class_id" id="an-class" required>{% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if pre_class == c.id }}>{{ c.name }}</option>{% endfor %}</select></label>
+    <label class="field"><span>{{ t('who') }}</span><select name="student_id" id="an-student"><option value="">{{ t('whole_class') }}</option></select></label>
+  </div>
+  <label class="field" data-kind-field="material"><span>{{ t('material') }} *</span>
+    <select name="material_id">{% for m in materials %}<option value="{{ m.id }}" {{ 'selected' if pre_material == m.id }}>{{ m.title }} ({{ t('adapted') if m.kind == 'adapted' else t('uploaded') }})</option>{% else %}<option value="">{{ t('no_materials') }}</option>{% endfor %}</select></label>
+  <label class="field" data-kind-field="quiz"><span>{{ t('quiz') }} *</span>
+    <select name="quiz_id">{% for q in quizzes %}<option value="{{ q.id }}" {{ 'selected' if pre_quiz == q.id }}>{{ q.title }}</option>{% else %}<option value="">{{ t('no_quizzes') }}</option>{% endfor %}</select></label>
+  <label class="field"><span>{{ t('assignment_title') }} *</span><input name="title" required maxlength="120"></label>
+  <label class="field"><span>{{ t('instructions') }}</span><textarea name="instructions" rows="4" maxlength="3000" placeholder="{{ t('instructions_ph') }}"></textarea></label>
+  <label class="field"><span>{{ t('criteria') }}</span><textarea name="criteria" rows="2" maxlength="1000" placeholder="{{ t('criteria_ph') }}"></textarea></label>
+  <div class="row2">
+    <label class="field"><span>{{ t('due_date') }}</span><input name="due_date" type="date"></label>
+    <label class="field"><span>{{ t('max_score') }}</span><input name="max_score" type="number" min="1" max="1000" value="100"></label>
+  </div>
+  <div class="form-foot"><a class="btn btn-ghost" href="{{ url_for('assignments.index') }}">{{ t('cancel') }}</a><button class="btn btn-primary" type="submit">{{ icon('send', size=18) }} {{ t('assign') }}</button></div>
+</form>
+<script type="application/json" id="members-data">{{ members|tojson }}</script>
+{% endif %}
+{% endblock %}

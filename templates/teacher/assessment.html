@@ -1,0 +1,36 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty, status_pill, kind_pill with context %}
+{% block title %}{{ t('nav_assessment') }}{% endblock %}
+{% block crumbs %}{{ t('nav_assessment') }}{% endblock %}
+{% block content %}
+{% call page_head(t('nav_assessment'), t('assessment_sub'), 'check-circle') %}{% endcall %}
+<section class="card">
+  <div class="card-head"><h2>{{ icon('bell') }} {{ t('waiting_review') }} <span class="count-badge">{{ pending|length }}</span></h2></div>
+  {% for s in pending %}
+    <article class="sub-card is-pending">
+      <header><span class="avatar sm">{{ s.student[:1] }}</span><b>{{ s.student }}</b> · <a href="{{ url_for('assignments.detail', aid=s.assignment_id) }}">{{ s.title }}</a>
+        <small class="muted">{{ s.class_title }} · {{ (s.created_at or '')[:16] }}</small></header>
+      {% if s.criteria %}<p class="criteria">{{ icon('target', size=14) }} {{ s.criteria }}</p>{% endif %}
+      <div class="sub-answer pre-wrap">{{ s.answer }}</div>
+      <form method="post" action="{{ url_for('assignments.review', sid=s.id) }}" class="review-form">
+        {{ csrf_field() }}
+        <label class="field sm"><span>{{ t('score') }} (0–{{ s.max_score or 100 }})</span><input name="score" type="number" step="0.5" min="0" max="{{ s.max_score or 100 }}" required></label>
+        <label class="field grow"><span>{{ t('feedback') }}</span><textarea name="feedback" rows="2" placeholder="{{ t('feedback_ph') }}"></textarea></label>
+        <button class="btn btn-primary btn-sm" type="submit">{{ icon('check', size=16) }} {{ t('save_grade') }}</button>
+      </form>
+    </article>
+  {% else %}
+    {% call empty(t('nothing_to_review'), t('nothing_to_review_d'), 'check-circle') %}{% endcall %}
+  {% endfor %}
+</section>
+<section class="card">
+  <div class="card-head"><h2>{{ icon('clock') }} {{ t('recently_graded') }}</h2></div>
+  {% if reviewed %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>{{ t('student') }}</th><th>{{ t('assignment') }}</th><th>{{ t('score') }}</th><th>{{ t('status') }}</th><th>{{ t('feedback') }}</th></tr></thead>
+    <tbody>{% for s in reviewed %}<tr><td>{{ s.student }}</td><td><a href="{{ url_for('assignments.detail', aid=s.assignment_id) }}">{{ s.title }}</a></td>
+      <td>{{ s.teacher_score|round(1) if s.teacher_score is not none else '—' }} / {{ s.max_score or 100 }}</td><td>{{ status_pill(s.status) }}</td><td class="muted clip">{{ s.teacher_feedback or '—' }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">{{ t('nothing_graded') }}</p>{% endif %}
+</section>
+{% endblock %}

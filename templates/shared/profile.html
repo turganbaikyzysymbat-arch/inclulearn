@@ -1,0 +1,32 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head with context %}
+{% block title %}{{ t('nav_profile') }}{% endblock %}
+{% block crumbs %}{{ t('nav_profile') }}{% endblock %}
+{% block content %}
+<section class="profile-hero">
+  <span class="avatar xxl">{{ (u.name or '?')[:1]|upper }}</span>
+  <div><h1>{{ u.name }}</h1><p>{{ u.email }}</p>
+    <div class="chips"><span class="pill pill-white">{{ t('role_' ~ u.role) }}</span>
+      <span class="pill pill-white">{{ t('member_since') }} {{ (u.created_at or '')[:10] }}</span></div></div>
+  {% if p %}<div class="profile-stats"><div><b>{{ p.points }}</b><small>{{ t('st_points') }}</small></div><div><b>{{ p.streak }}</b><small>{{ t('day_streak') }}</small></div><div><b>{{ p.badges|selectattr(2)|list|length }}</b><small>{{ t('badges') }}</small></div></div>
+  {% elif n_classes is defined %}<div class="profile-stats"><div><b>{{ n_classes }}</b><small>{{ t('st_classes') }}</small></div><div><b>{{ n_materials }}</b><small>{{ t('nav_materials') }}</small></div></div>{% endif %}
+</section>
+<div class="grid-2">
+  <form method="post" class="card form">
+    {{ csrf_field() }}<input type="hidden" name="action" value="info">
+    <h2>{{ icon('user') }} {{ t('personal_info') }}</h2>
+    <label class="field"><span>{{ t('full_name') }}</span><input name="name" value="{{ u.name }}" required maxlength="80"></label>
+    <label class="field"><span>{{ t('school') }}</span><input name="school" value="{{ u.school or '' }}" maxlength="120"></label>
+    <label class="field"><span>{{ t('about') }}</span><textarea name="bio" rows="3" maxlength="400">{{ u.bio or '' }}</textarea></label>
+    <button class="btn btn-primary" type="submit">{{ icon('save', size=18) }} {{ t('save') }}</button>
+  </form>
+  <form method="post" class="card form">
+    {{ csrf_field() }}<input type="hidden" name="action" value="password">
+    <h2>{{ icon('key') }} {{ t('change_password') }}</h2>
+    <label class="field"><span>{{ t('current_password') }}</span><input name="current" type="password" required autocomplete="current-password"></label>
+    <label class="field"><span>{{ t('new_password') }}</span><input name="new" type="password" required minlength="8" autocomplete="new-password"></label>
+    <small class="hint">{{ t('password_hint') }}</small>
+    <button class="btn btn-soft" type="submit">{{ t('update_password') }}</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty, kind_pill, status_pill, stat with context %}
+{% block title %}{{ t('nav_grades') }}{% endblock %}
+{% block crumbs %}{{ t('nav_grades') }}{% endblock %}
+{% block content %}
+{% call page_head(t('nav_grades'), t('grades_sub'), 'star') %}{% endcall %}
+<section class="stats">
+  {{ stat(t('st_avg_score'), (p.avg ~ '%') if p.avg is not none else '—', 'chart', 'cyan') }}
+  {{ stat(t('st_done_tasks'), p.done, 'check-circle', 'green') }}
+  {{ stat(t('st_points'), p.points, 'star', 'amber') }}
+</section>
+<div class="grade-list">
+  {% for a in graded %}
+    {% set pct = percent(a.teacher_score, a.max_score or 100) %}
+    <article class="card grade-card">
+      <div class="gc-score {{ 'none' if pct is none else ('hi' if pct >= 80 else ('mid' if pct >= 50 else 'lo')) }}">{{ (pct|round|int ~ '%') if pct is not none else '…' }}</div>
+      <div class="ri-main">
+        <a href="{{ url_for('assignments.detail', aid=a.id) }}"><b>{{ a.title }}</b></a>
+        <small>{{ a.class_title }} · {{ (a.sub_at or '')[:10] }}</small>
+        <div class="chips">{{ kind_pill(a.kind) }}{{ status_pill(a.sub_status) }}</div>
+        {% if a.teacher_feedback %}<p class="fb">{{ icon('message', size=16) }} {{ a.teacher_feedback }}</p>{% endif %}
+      </div>
+    </article>
+  {% else %}
+    {% call empty(t('no_grades'), t('no_grades_d'), 'star') %}{% endcall %}
+  {% endfor %}
+</div>
+{% endblock %}

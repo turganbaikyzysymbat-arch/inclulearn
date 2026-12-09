@@ -1,0 +1,34 @@
+{% extends "layout_app.html" %}
+{% from "partials/macros.html" import page_head, empty, confirm_button with context %}
+{% block title %}{{ t('nav_my_classes') }}{% endblock %}
+{% block crumbs %}{{ t('nav_my_classes') }}{% endblock %}
+{% block content %}
+{% call page_head(t('nav_my_classes'), t('student_classes_sub'), 'class') %}{% endcall %}
+
+<section class="card join-panel">
+  <div><h2>{{ icon('key') }} {{ t('join_class') }}</h2><p class="muted">{{ t('join_class_d') }}</p></div>
+  <form method="post" action="{{ url_for('classes.join') }}" class="inline-form">
+    {{ csrf_field() }}
+    <label class="sr-only" for="code">{{ t('join_code') }}</label>
+    <input id="code" name="code" required maxlength="12" placeholder="ABC123" class="code-input" autocomplete="off">
+    <button class="btn btn-primary" type="submit">{{ t('join') }}</button>
+  </form>
+</section>
+
+<div class="class-grid big">
+  {% for c in classes %}
+    <article class="class-card static">
+      <span class="cc-band"></span>
+      <b>{{ c.name }}</b>
+      <small>{{ c.subject or '—' }}{% if c.grade %} · {{ c.grade }} {{ t('grade_short') }}{% endif %}</small>
+      <span class="cc-meta">{{ icon('user', size=16) }} {{ c.teacher }} · {{ icon('users', size=16) }} {{ c.n }}</span>
+      <div class="cc-actions">
+        <a class="btn btn-soft btn-sm" href="{{ url_for('assignments.index') }}">{{ t('nav_my_tasks') }}</a>
+        {{ confirm_button(url_for('classes.leave', cid=c.id), t('leave'), t('confirm_leave'), 'btn btn-ghost btn-sm', 'logout') }}
+      </div>
+    </article>
+  {% else %}
+    {% call empty(t('no_classes_student'), t('no_classes_student_d'), 'class') %}{% endcall %}
+  {% endfor %}
+</div>
+{% endblock %}
